@@ -1,0 +1,16 @@
+{
+  "source_id": "paper-b",
+  "doi": "10.0000/synthetic.paper.b",
+  "title": "Synthetic Graphene Oxide Filters under Acidic Conditions",
+  "authors": ["Synthetic Author B"],
+  "license": "CC0-1.0 (synthetic example)",
+  "paragraphs": [
+    {"paragraph_id":"b-p1","section":"Abstract","text":"We independently evaluate lithium recovery using a graphene oxide filter."},
+    {"paragraph_id":"b-p2","section":"Methods","text":"Graphene oxide (GO) was used to prepare sample GO-M2, also called GO membrane, by spray coating."},
+    {"paragraph_id":"b-p3","section":"Methods","text":"Reduced graphene oxide (rGO) was used as a separate control material."},
+    {"paragraph_id":"b-p4","section":"Methods","text":"Our LSE, meaning lithium sorption experiment, uses GO-M2 for lithium recovery."},
+    {"paragraph_id":"b-p5","section":"Results","text":"At pH 5, GO-M2 had a Li+ adsorption capacity of 31.1 mg/g."},
+    {"paragraph_id":"b-p6","section":"Limitations","text":"The capacity of GO-M1 at pH 7 was not measured in this study."}
+  ],
+  "synthetic_example": true
+}

@@ -1,0 +1,2124 @@
+{
+ "case_id": "example-synthetic-001",
+ "status": "success",
+ "skill": {
+  "name": "reading-notes",
+  "version": "1.0.0",
+  "pipeline": "extract->section->unit->assemble->verify"
+ },
+ "input": {
+  "file": "paper.txt",
+  "kind": "text",
+  "pages": 1,
+  "language": "en",
+  "backend": "plaintext(no_typography)",
+  "structure": "numbered",
+  "chars": 1192,
+  "scanned_pages": []
+ },
+ "paper_card": {
+  "title": {
+   "value": "Sparse Attention for Long Document Classification",
+   "status": "derived",
+   "evidence": [],
+   "confidence": "none",
+   "checks": {
+    "anchors": 0
+   },
+   "label": "题目"
+  },
+  "research_question": {
+   "value": "稀疏注意力能否在长文档分类上达到稠密注意力的精度，同时降低显存？",
+   "status": "reported",
+   "evidence": [
+    "A1",
+    "A2"
+   ],
+   "anchors": [
+    {
+     "id": "A1",
+     "uid": "S0#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S0",
+     "para": 1,
+     "sent": 1,
+     "quote": "We test whether sparse attention matches dense attention on long document classification.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A2",
+     "uid": "S1#2",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S1",
+     "para": 1,
+     "sent": 2,
+     "quote": "Existing sparse methods are mostly validated on generation tasks, so their accuracy loss on classification remains unclear.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "研究问题"
+  },
+  "data": {
+   "value": "THUCNews、IMDB、arXiv 三个分类基准。",
+   "status": "reported",
+   "evidence": [
+    "A3"
+   ],
+   "anchors": [
+    {
+     "id": "A3",
+     "uid": "S3#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S3",
+     "para": 1,
+     "sent": 1,
+     "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "high",
+   "checks": {
+    "support": 0.375,
+    "numbers_in_claim": [],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "数据/材料"
+  },
+  "method": {
+   "value": "四层稀疏注意力块，隐藏维度 256，局部窗口 64，外加一个可学习全局词元；Adam，学习率 3e-4，训练 10 轮。",
+   "status": "reported",
+   "evidence": [
+    "A4",
+    "A5"
+   ],
+   "anchors": [
+    {
+     "id": "A4",
+     "uid": "S2#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S2",
+     "para": 1,
+     "sent": 1,
+     "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A5",
+     "uid": "S2#2",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S2",
+     "para": 1,
+     "sent": 2,
+     "quote": "We train with Adam at a learning rate of 3e-4 for 10 epochs.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.038,
+    "numbers_in_claim": [
+     "256",
+     "64",
+     "10"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "方法"
+  },
+  "key_findings": {
+   "value": "三数据集平均准确率 94.1%，比稠密基线低 0.3 个百分点，显存降至基线的 62%。",
+   "status": "reported",
+   "evidence": [
+    "A3"
+   ],
+   "anchors": [
+    {
+     "id": "A3",
+     "uid": "S3#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S3",
+     "para": 1,
+     "sent": 1,
+     "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [
+     "94.1 %",
+     "0.3个",
+     "62 %"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "主要发现"
+  },
+  "limitations": {
+   "value": "作者未单列局限，仅在结论中说明未评测超过 32000 词元的输入。",
+   "status": "reported",
+   "evidence": [
+    "A6"
+   ],
+   "anchors": [
+    {
+     "id": "A6",
+     "uid": "S4#2",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S4",
+     "para": 1,
+     "sent": 2,
+     "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [
+     "32000"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "局限"
+  },
+  "preconditions": {
+   "value": "结论以 64 词元局部窗口、隐藏维度 256 与最长 32000 词元的输入为条件；更长输入未验证。",
+   "status": "reported",
+   "evidence": [
+    "A4",
+    "A6"
+   ],
+   "anchors": [
+    {
+     "id": "A4",
+     "uid": "S2#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S2",
+     "para": 1,
+     "sent": 1,
+     "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A6",
+     "uid": "S4#2",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S4",
+     "para": 1,
+     "sent": 2,
+     "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [
+     "64",
+     "256",
+     "32000"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "结论成立的前提"
+  },
+  "contribution": {
+   "value": "在分类任务上验证稀疏注意力可用更小显存逼近稠密精度。",
+   "status": "reported",
+   "evidence": [
+    "A7"
+   ],
+   "anchors": [
+    {
+     "id": "A7",
+     "uid": "S4#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S4",
+     "para": 1,
+     "sent": 1,
+     "quote": "Sparse attention can approach dense accuracy on long document classification at a much smaller memory cost.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "confidence": "medium",
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   },
+   "label": "贡献"
+  },
+  "conclusions": {
+   "value": "",
+   "status": "not_filled",
+   "evidence": [],
+   "confidence": "none",
+   "checks": {
+    "anchors": 0
+   },
+   "label": "结论"
+  },
+  "future_work": {
+   "value": "",
+   "status": "not_filled",
+   "evidence": [],
+   "confidence": "none",
+   "checks": {
+    "anchors": 0
+   },
+   "label": "后续工作"
+  }
+ },
+ "sections": [
+  {
+   "id": "S0",
+   "title": "Abstract",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "abstract",
+   "confidence": "medium",
+   "children": [],
+   "purpose": {
+    "value": "提出待验证问题：稀疏注意力能否匹配稠密注意力。",
+    "status": "reported",
+    "evidence": [
+     "A1"
+    ],
+    "anchors": [
+     {
+      "id": "A1",
+      "uid": "S0#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S0",
+      "para": 1,
+      "sent": 1,
+      "quote": "We test whether sparse attention matches dense attention on long document classification.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "三个基准上准确率 94.1%，显存节省 38%。",
+    "status": "reported",
+    "evidence": [
+     "A8"
+    ],
+    "anchors": [
+     {
+      "id": "A8",
+      "uid": "S0#3",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S0",
+      "para": 1,
+      "sent": 3,
+      "quote": "On three benchmarks the sparse model reaches 94.1 percent accuracy while using 38 percent less memory.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "94.1 %",
+      "38 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S1",
+   "title": "Introduction",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "introduction",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "指出长文档下自注意力显存呈平方增长，而稀疏方法的分类精度损失尚不清楚。",
+    "status": "reported",
+    "evidence": [
+     "A9",
+     "A2"
+    ],
+    "anchors": [
+     {
+      "id": "A9",
+      "uid": "S1#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S1",
+      "para": 1,
+      "sent": 1,
+      "quote": "Long documents can exceed tens of thousands of tokens, and standard self-attention costs memory quadratic in sequence length.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A2",
+      "uid": "S1#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S1",
+      "para": 1,
+      "sent": 2,
+      "quote": "Existing sparse methods are mostly validated on generation tasks, so their accuracy loss on classification remains unclear.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S2",
+   "title": "Method",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "method",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "四层稀疏注意力，隐藏维度 256，局部窗口 64，全局词元 1 个。",
+    "status": "reported",
+    "evidence": [
+     "A4"
+    ],
+    "anchors": [
+     {
+      "id": "A4",
+      "uid": "S2#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 1,
+      "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "256",
+      "64",
+      "1个"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S3",
+   "title": "Results",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "results",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "平均准确率 94.1%，低稠密基线 0.3 个百分点，显存为基线 62%。",
+    "status": "reported",
+    "evidence": [
+     "A3"
+    ],
+    "anchors": [
+     {
+      "id": "A3",
+      "uid": "S3#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S3",
+      "para": 1,
+      "sent": 1,
+      "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "94.1 %",
+      "0.3个",
+      "62 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S4",
+   "title": "Conclusion",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "conclusion",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "稀疏注意力可以更小显存逼近稠密精度，但未验证超长输入。",
+    "status": "reported",
+    "evidence": [
+     "A7",
+     "A6"
+    ],
+    "anchors": [
+     {
+      "id": "A7",
+      "uid": "S4#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 1,
+      "quote": "Sparse attention can approach dense accuracy on long document classification at a much smaller memory cost.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A6",
+      "uid": "S4#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 2,
+      "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  }
+ ],
+ "knowledge_points": [
+  {
+   "id": "KP1",
+   "type": "method",
+   "term": "局部窗口注意力",
+   "statement": "每个词元只关注邻近 64 个词元，使显存随长度线性增长。",
+   "status": "reported",
+   "confidence": "medium",
+   "evidence": [
+    "A4"
+   ],
+   "anchors": [
+    {
+     "id": "A4",
+     "uid": "S2#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S2",
+     "para": 1,
+     "sent": 1,
+     "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [
+     "64个"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   }
+  },
+  {
+   "id": "KP2",
+   "type": "result",
+   "term": "精度—显存权衡",
+   "statement": "准确率下降 0.3 个百分点，显存降至 62%。",
+   "status": "reported",
+   "confidence": "medium",
+   "evidence": [
+    "A3"
+   ],
+   "anchors": [
+    {
+     "id": "A3",
+     "uid": "S3#1",
+     "page": 1,
+     "page_claimed": 1,
+     "section": "S3",
+     "para": 1,
+     "sent": 1,
+     "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+     "ref": "p.1 ¶1",
+     "match": "exact",
+     "ratio": 1.0,
+     "bbox": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checks": {
+    "support": 0.0,
+    "numbers_in_claim": [
+     "0.3个",
+     "62 %"
+    ],
+    "numbers_not_in_evidence": [],
+    "numeric_ok": true
+   }
+  }
+ ],
+ "summary": "论文检验稀疏注意力能否用于长文档分类：以局部窗口 64 加一个全局词元替代全连接注意力，在三个基准上平均准确率 94.1%，仅比稠密基线低 0.3 个百分点，显存降至 62%；但未验证超过 32000 词元的输入。",
+ "translation": null,
+ "evidence": {
+  "anchor_count": 9,
+  "verified": 9,
+  "exact": 9,
+  "verified_rate": 1.0,
+  "exact_rate": 1.0,
+  "missing": [],
+  "bad_ids": [],
+  "weak_support": [],
+  "numeric_violations": [],
+  "unverified_fields": [],
+  "figures": [],
+  "machine_checked": [
+   "page/quote 存在性",
+   "句子 ID 有效性",
+   "断言数值 ⊆ 引用句数值",
+   "契约字段齐全"
+  ],
+  "human_review": [
+   "论断是否忠于原意",
+   "方法条件是否完整",
+   "局限是否被作者明确表述"
+  ]
+ },
+ "verification": {
+  "anchors": [
+   {
+    "id": "A1",
+    "uid": "S0#1",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S0",
+    "para": 1,
+    "sent": 1,
+    "quote": "We test whether sparse attention matches dense attention on long document classification.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A2",
+    "uid": "S1#2",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S1",
+    "para": 1,
+    "sent": 2,
+    "quote": "Existing sparse methods are mostly validated on generation tasks, so their accuracy loss on classification remains unclear.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A3",
+    "uid": "S3#1",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S3",
+    "para": 1,
+    "sent": 1,
+    "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A4",
+    "uid": "S2#1",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S2",
+    "para": 1,
+    "sent": 1,
+    "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A5",
+    "uid": "S2#2",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S2",
+    "para": 1,
+    "sent": 2,
+    "quote": "We train with Adam at a learning rate of 3e-4 for 10 epochs.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A6",
+    "uid": "S4#2",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S4",
+    "para": 1,
+    "sent": 2,
+    "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A7",
+    "uid": "S4#1",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S4",
+    "para": 1,
+    "sent": 1,
+    "quote": "Sparse attention can approach dense accuracy on long document classification at a much smaller memory cost.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A8",
+    "uid": "S0#3",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S0",
+    "para": 1,
+    "sent": 3,
+    "quote": "On three benchmarks the sparse model reaches 94.1 percent accuracy while using 38 percent less memory.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "A9",
+    "uid": "S1#1",
+    "page": 1,
+    "page_claimed": 1,
+    "section": "S1",
+    "para": 1,
+    "sent": 1,
+    "quote": "Long documents can exceed tens of thousands of tokens, and standard self-attention costs memory quadratic in sequence length.",
+    "ref": "p.1 ¶1",
+    "match": "exact",
+    "ratio": 1.0,
+    "bbox": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "verified_rate": 1.0,
+  "report": "verification.json"
+ },
+ "uncertainty": [
+  {
+   "item": "局限",
+   "why": "原文无 Limitations 节，仅结论一句话提及输入长度上限。",
+   "where": "S4"
+  },
+  {
+   "item": "显存口径",
+   "why": "62% 为相对基线的比例，原文未给绝对显存数值与硬件型号。",
+   "where": "S3"
+  },
+  {
+   "item": "non_paged_input",
+   "why": "non_paged_input: 文本类输入无真实页码，锚点以段号为单位",
+   "where": "prepare"
+  },
+  {
+   "item": "backend",
+   "why": "backend:plaintext(no_typography)",
+   "where": "prepare"
+  }
+ ],
+ "run": {
+  "started": "2026-11-26T16:02:41+00:00",
+  "finished": "2026-11-26T16:02:41+00:00",
+  "seconds": 0.04,
+  "skill_version": "1.0.0",
+  "digest_chars": 2032,
+  "note_sections": 5
+ },
+ "contract": {
+  "source": "case.json#output_contract",
+  "fields": [
+   "paper_card",
+   "section_notes",
+   "knowledge_points",
+   "evidence"
+  ],
+  "mapping": {
+   "paper_card": "paper_card",
+   "section_notes": "sections",
+   "knowledge_points": "knowledge_points",
+   "evidence": "evidence"
+  },
+  "unmapped": []
+ },
+ "contract_values": {
+  "paper_card": {
+   "title": {
+    "value": "Sparse Attention for Long Document Classification",
+    "status": "derived",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "题目"
+   },
+   "research_question": {
+    "value": "稀疏注意力能否在长文档分类上达到稠密注意力的精度，同时降低显存？",
+    "status": "reported",
+    "evidence": [
+     "A1",
+     "A2"
+    ],
+    "anchors": [
+     {
+      "id": "A1",
+      "uid": "S0#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S0",
+      "para": 1,
+      "sent": 1,
+      "quote": "We test whether sparse attention matches dense attention on long document classification.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A2",
+      "uid": "S1#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S1",
+      "para": 1,
+      "sent": 2,
+      "quote": "Existing sparse methods are mostly validated on generation tasks, so their accuracy loss on classification remains unclear.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "研究问题"
+   },
+   "data": {
+    "value": "THUCNews、IMDB、arXiv 三个分类基准。",
+    "status": "reported",
+    "evidence": [
+     "A3"
+    ],
+    "anchors": [
+     {
+      "id": "A3",
+      "uid": "S3#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S3",
+      "para": 1,
+      "sent": 1,
+      "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "high",
+    "checks": {
+     "support": 0.375,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "数据/材料"
+   },
+   "method": {
+    "value": "四层稀疏注意力块，隐藏维度 256，局部窗口 64，外加一个可学习全局词元；Adam，学习率 3e-4，训练 10 轮。",
+    "status": "reported",
+    "evidence": [
+     "A4",
+     "A5"
+    ],
+    "anchors": [
+     {
+      "id": "A4",
+      "uid": "S2#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 1,
+      "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A5",
+      "uid": "S2#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 2,
+      "quote": "We train with Adam at a learning rate of 3e-4 for 10 epochs.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.038,
+     "numbers_in_claim": [
+      "256",
+      "64",
+      "10"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "方法"
+   },
+   "key_findings": {
+    "value": "三数据集平均准确率 94.1%，比稠密基线低 0.3 个百分点，显存降至基线的 62%。",
+    "status": "reported",
+    "evidence": [
+     "A3"
+    ],
+    "anchors": [
+     {
+      "id": "A3",
+      "uid": "S3#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S3",
+      "para": 1,
+      "sent": 1,
+      "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "94.1 %",
+      "0.3个",
+      "62 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "主要发现"
+   },
+   "limitations": {
+    "value": "作者未单列局限，仅在结论中说明未评测超过 32000 词元的输入。",
+    "status": "reported",
+    "evidence": [
+     "A6"
+    ],
+    "anchors": [
+     {
+      "id": "A6",
+      "uid": "S4#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 2,
+      "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "32000"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "局限"
+   },
+   "preconditions": {
+    "value": "结论以 64 词元局部窗口、隐藏维度 256 与最长 32000 词元的输入为条件；更长输入未验证。",
+    "status": "reported",
+    "evidence": [
+     "A4",
+     "A6"
+    ],
+    "anchors": [
+     {
+      "id": "A4",
+      "uid": "S2#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 1,
+      "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A6",
+      "uid": "S4#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 2,
+      "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "64",
+      "256",
+      "32000"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结论成立的前提"
+   },
+   "contribution": {
+    "value": "在分类任务上验证稀疏注意力可用更小显存逼近稠密精度。",
+    "status": "reported",
+    "evidence": [
+     "A7"
+    ],
+    "anchors": [
+     {
+      "id": "A7",
+      "uid": "S4#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 1,
+      "quote": "Sparse attention can approach dense accuracy on long document classification at a much smaller memory cost.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "贡献"
+   },
+   "conclusions": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "future_work": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "后续工作"
+   }
+  },
+  "knowledge_points": [
+   {
+    "id": "KP1",
+    "type": "method",
+    "term": "局部窗口注意力",
+    "statement": "每个词元只关注邻近 64 个词元，使显存随长度线性增长。",
+    "status": "reported",
+    "confidence": "medium",
+    "evidence": [
+     "A4"
+    ],
+    "anchors": [
+     {
+      "id": "A4",
+      "uid": "S2#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 1,
+      "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "64个"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    }
+   },
+   {
+    "id": "KP2",
+    "type": "result",
+    "term": "精度—显存权衡",
+    "statement": "准确率下降 0.3 个百分点，显存降至 62%。",
+    "status": "reported",
+    "confidence": "medium",
+    "evidence": [
+     "A3"
+    ],
+    "anchors": [
+     {
+      "id": "A3",
+      "uid": "S3#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S3",
+      "para": 1,
+      "sent": 1,
+      "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "0.3个",
+      "62 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    }
+   }
+  ],
+  "evidence": {
+   "anchor_count": 9,
+   "verified": 9,
+   "exact": 9,
+   "verified_rate": 1.0,
+   "exact_rate": 1.0,
+   "missing": [],
+   "bad_ids": [],
+   "weak_support": [],
+   "numeric_violations": [],
+   "unverified_fields": [],
+   "figures": [],
+   "machine_checked": [
+    "page/quote 存在性",
+    "句子 ID 有效性",
+    "断言数值 ⊆ 引用句数值",
+    "契约字段齐全"
+   ],
+   "human_review": [
+    "论断是否忠于原意",
+    "方法条件是否完整",
+    "局限是否被作者明确表述"
+   ]
+  }
+ },
+ "section_notes": [
+  {
+   "id": "S0",
+   "title": "Abstract",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "abstract",
+   "confidence": "medium",
+   "children": [],
+   "purpose": {
+    "value": "提出待验证问题：稀疏注意力能否匹配稠密注意力。",
+    "status": "reported",
+    "evidence": [
+     "A1"
+    ],
+    "anchors": [
+     {
+      "id": "A1",
+      "uid": "S0#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S0",
+      "para": 1,
+      "sent": 1,
+      "quote": "We test whether sparse attention matches dense attention on long document classification.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "三个基准上准确率 94.1%，显存节省 38%。",
+    "status": "reported",
+    "evidence": [
+     "A8"
+    ],
+    "anchors": [
+     {
+      "id": "A8",
+      "uid": "S0#3",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S0",
+      "para": 1,
+      "sent": 3,
+      "quote": "On three benchmarks the sparse model reaches 94.1 percent accuracy while using 38 percent less memory.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "94.1 %",
+      "38 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S1",
+   "title": "Introduction",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "introduction",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "指出长文档下自注意力显存呈平方增长，而稀疏方法的分类精度损失尚不清楚。",
+    "status": "reported",
+    "evidence": [
+     "A9",
+     "A2"
+    ],
+    "anchors": [
+     {
+      "id": "A9",
+      "uid": "S1#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S1",
+      "para": 1,
+      "sent": 1,
+      "quote": "Long documents can exceed tens of thousands of tokens, and standard self-attention costs memory quadratic in sequence length.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A2",
+      "uid": "S1#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S1",
+      "para": 1,
+      "sent": 2,
+      "quote": "Existing sparse methods are mostly validated on generation tasks, so their accuracy loss on classification remains unclear.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S2",
+   "title": "Method",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "method",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "四层稀疏注意力，隐藏维度 256，局部窗口 64，全局词元 1 个。",
+    "status": "reported",
+    "evidence": [
+     "A4"
+    ],
+    "anchors": [
+     {
+      "id": "A4",
+      "uid": "S2#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S2",
+      "para": 1,
+      "sent": 1,
+      "quote": "The model stacks four sparse attention blocks with hidden size 256, a local window of 64 and one learnable global token.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "256",
+      "64",
+      "1个"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S3",
+   "title": "Results",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "results",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "平均准确率 94.1%，低稠密基线 0.3 个百分点，显存为基线 62%。",
+    "status": "reported",
+    "evidence": [
+     "A3"
+    ],
+    "anchors": [
+     {
+      "id": "A3",
+      "uid": "S3#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S3",
+      "para": 1,
+      "sent": 1,
+      "quote": "On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points below the dense baseline, while memory drops to 62 percent of that baseline.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [
+      "94.1 %",
+      "0.3个",
+      "62 %"
+     ],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  },
+  {
+   "id": "S4",
+   "title": "Conclusion",
+   "pages": [
+    1,
+    1
+   ],
+   "role": "conclusion",
+   "confidence": "high",
+   "children": [],
+   "purpose": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "目的"
+   },
+   "method": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "方法"
+   },
+   "result": {
+    "value": "",
+    "status": "not_filled",
+    "evidence": [],
+    "confidence": "none",
+    "checks": {
+     "anchors": 0
+    },
+    "label": "结果"
+   },
+   "conclusion": {
+    "value": "稀疏注意力可以更小显存逼近稠密精度，但未验证超长输入。",
+    "status": "reported",
+    "evidence": [
+     "A7",
+     "A6"
+    ],
+    "anchors": [
+     {
+      "id": "A7",
+      "uid": "S4#1",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 1,
+      "quote": "Sparse attention can approach dense accuracy on long document classification at a much smaller memory cost.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "A6",
+      "uid": "S4#2",
+      "page": 1,
+      "page_claimed": 1,
+      "section": "S4",
+      "para": 1,
+      "sent": 2,
+      "quote": "We did not evaluate inputs longer than 32 thousand tokens.",
+      "ref": "p.1 ¶1",
+      "match": "exact",
+      "ratio": 1.0,
+      "bbox": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ],
+    "confidence": "medium",
+    "checks": {
+     "support": 0.0,
+     "numbers_in_claim": [],
+     "numbers_not_in_evidence": [],
+     "numeric_ok": true
+    },
+    "label": "结论"
+   },
+   "key_points": [],
+   "status": "covered"
+  }
+ ]
+}

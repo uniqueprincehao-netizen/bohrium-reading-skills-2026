@@ -1,0 +1,109 @@
+source	target	abbr	domain	confidence	note
+abstract	摘要		通用	medium	章节名，正文中作'摘要'
+introduction	引言		通用	medium	
+related work	相关工作		通用	high	
+method	方法		通用	medium	
+experiment	实验		通用	medium	
+result	结果		通用	medium	
+discussion	讨论		通用	medium	
+conclusion	结论		通用	medium	
+dataset	数据集		通用	high	
+baseline	基线		通用	high	
+ablation study	消融实验		机器学习	high	
+hyperparameter	超参数		机器学习	high	
+ground truth	真值		通用	high	
+annotation	标注		通用	high	
+benchmark	基准		通用	high	
+framework	框架		通用	high	
+architecture	架构		通用	high	
+evaluation metric	评价指标		通用	high	
+accuracy	准确率		通用	high	
+precision	精确率		通用	high	与 recall 成对出现时固定此译名
+recall	召回率		通用	high	
+mean absolute error	平均绝对误差	MAE	统计	high	
+root mean square error	均方根误差	RMSE	统计	high	
+correlation coefficient	相关系数		统计	high	
+significance level	显著性水平		统计	high	
+confidence interval	置信区间	CI	统计	high	
+standard deviation	标准差	SD	统计	high	
+variance	方差		统计	high	
+sample size	样本量		统计	high	
+random forest	随机森林		机器学习	high	
+support vector machine	支持向量机	SVM	机器学习	high	
+neural network	神经网络		机器学习	high	
+convolutional neural network	卷积神经网络	CNN	机器学习	high	
+transfer learning	迁移学习		机器学习	high	
+attention mechanism	注意力机制		机器学习	high	
+loss function	损失函数		机器学习	high	
+regularization	正则化		机器学习	high	
+overfitting	过拟合		机器学习	high	
+cross-validation	交叉验证		机器学习	high	
+supervised learning	监督学习		机器学习	high	
+unsupervised learning	无监督学习		机器学习	high	
+feature extraction	特征提取		机器学习	high	
+classification	分类		机器学习	high	
+regression	回归		统计	high	
+clustering	聚类		机器学习	high	
+porosity	孔隙率		材料	high	
+permeability	渗透率		材料/流体	high	
+microstructure	微观结构		材料	high	
+morphology	形貌		材料	high	
+tensile strength	抗拉强度		材料	high	
+compressive strength	抗压强度		材料	high	
+yield strength	屈服强度		材料	high	
+elastic modulus	弹性模量		材料	high	
+strain	应变		材料	medium	力学语境固定；生物学语境为'株/品系'
+stress	应力		材料	medium	力学语境固定；心理学语境为'压力'
+viscosity	黏度		材料	medium	规范用字为'黏'，勿写'粘'
+density	密度		材料	medium	
+particle size	粒径		材料	high	
+specific surface area	比表面积		材料	high	
+thermal conductivity	导热系数		材料	high	
+specific heat capacity	比热容		材料	high	
+activation energy	活化能		化学	high	
+reaction rate	反应速率		化学	high	
+catalyst	催化剂		化学	high	
+concentration	浓度		化学	medium	分析化学语境可作'含量'
+pH value	pH 值		化学	high	
+temperature	温度		通用	medium	
+pressure	压力		通用	medium	物理学语境常作'压强'
+humidity	湿度		通用	high	
+wavelength	波长		物理	high	
+frequency	频率		物理	medium	
+spectrum	光谱		物理	medium	质谱/能谱语境需改译
+diffraction	衍射		物理	high	
+scanning electron microscopy	扫描电子显微镜	SEM	表征	high	
+X-ray diffraction	X 射线衍射	XRD	表征	high	
+Fourier transform infrared spectroscopy	傅里叶变换红外光谱	FTIR	表征	high	
+remote sensing	遥感		地学	high	
+land use	土地利用		地学	high	
+land cover	土地覆盖		地学	high	
+vegetation index	植被指数		地学	high	
+normalized difference vegetation index	归一化植被指数	NDVI	地学	high	
+precipitation	降水		地学	high	
+evapotranspiration	蒸散发		地学	high	
+runoff	径流		地学	high	
+watershed	流域		地学	high	
+spatial distribution	空间分布		地学	high	
+temporal variation	时间变化		地学	high	
+climate change	气候变化		地学	high	
+carbon emission	碳排放		环境	high	
+energy consumption	能耗		能源	high	
+supply chain	供应链		物流	high	
+logistics	物流		物流	high	
+resilience	韧性		物流/生态	medium	生态学亦作'恢复力'，按领域统一
+robustness	鲁棒性		通用	medium	部分领域用'稳健性'，按领域统一
+network	网络		通用	high	
+centrality	中心性		网络	high	
+simulation	模拟		通用	medium	工程领域亦作'仿真'，全文统一
+scenario	情景		通用	high	
+sensitivity analysis	敏感性分析		通用	high	
+uncertainty	不确定性		通用	high	
+optimization	优化		优化	high	
+constraint	约束		优化	high	
+objective function	目标函数		优化	high	
+algorithm	算法		通用	high	
+iteration	迭代		通用	high	
+convergence	收敛		优化	high	
+supplementary material	补充材料		出版	high	
+appendix	附录		出版	high	

@@ -1,0 +1,8 @@
+<!-- page 1 -->
+Effect of Sintering Temperature on the Permeability of Alumina Foams
+
+Porous alumina foams are used as filters in harsh environments because they tolerate high temperature and corrosive fluids. In this study, we sintered foams with porosity between 0.62 and 0.88 at 1350 °C, 1450 °C and 1550 °C for 2 h, and measured the permeability k with a gas flow rig.
+
+The permeability was calculated from Darcy's law as k = μQ L / (A ΔP), where Q is the flow rate and ΔP is the pressure drop (1). Each sample was measured three times; the standard deviation was below 4.2%.
+
+The mean pore size increased from 12.4 μm to 18.5 μm as the sintering temperature rose from 1350 °C to 1550 °C (Fig. 2). Permeability followed the same trend, but the 1550 °C sample deviated by 12.7%, and we cannot exclude partial pore closure [12].

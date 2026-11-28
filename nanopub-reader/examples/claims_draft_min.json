@@ -1,0 +1,49 @@
+{
+  "_note": "配套人工构造的输入示例，证据来自 tests/fixture_abstract.txt。",
+  "paper": {
+    "title": "Toxicity of Compound X in a mouse wound model",
+    "authors": [
+      "A. Fixture"
+    ],
+    "year": 2020
+  },
+  "claims": [
+    {
+      "claim_id": "E01",
+      "claim_text": "Compound X increased wound closure by 32% compared with vehicle at day 7.",
+      "subject": "Compound X",
+      "relation": "INCREASES",
+      "object": "wound closure at day 7, 32% versus vehicle",
+      "conditions": [],
+      "polarity": "positive",
+      "claim_type": "quantitative",
+      "quantities": [
+        {
+          "value": 32,
+          "unit": "%"
+        }
+      ],
+      "evidence": [
+        {
+          "quote": "Compound X increased wound closure by 32% compared with vehicle at day 7."
+        }
+      ]
+    },
+    {
+      "claim_id": "E02",
+      "claim_text": "Body weight did not differ significantly between the two groups.",
+      "subject": "body weight",
+      "relation": "NO_DIFFERENCE",
+      "object": "difference between the two groups",
+      "conditions": [],
+      "polarity": "negative",
+      "claim_type": "quantitative",
+      "quantities": [],
+      "evidence": [
+        {
+          "quote": "No significant difference was found in body weight between the two groups."
+        }
+      ]
+    }
+  ]
+}

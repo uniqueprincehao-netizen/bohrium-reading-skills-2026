@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/reading-notes/notes.schema.json",
+  "title": "notes.json — 模型唯一需要手写的中间产物",
+  "description": "字段可以是字符串，也可以是 {text,evidence,status} 对象。evidence 只能引用 brief.md 中出现的句子 ID（形如 S3#12）。页码、段落、引文由 assemble.py 回填。",
+  "type": "object",
+  "required": [
+    "paper_card",
+    "sections"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "paper_card": {
+      "type": "object",
+      "required": [
+        "research_question",
+        "data",
+        "method",
+        "key_findings"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/field"
+        },
+        "research_question": {
+          "$ref": "#/$defs/field"
+        },
+        "data": {
+          "$ref": "#/$defs/field"
+        },
+        "method": {
+          "$ref": "#/$defs/field"
+        },
+        "key_findings": {
+          "$ref": "#/$defs/field"
+        },
+        "limitations": {
+          "$ref": "#/$defs/field"
+        },
+        "preconditions": {
+          "$ref": "#/$defs/field"
+        },
+        "contribution": {
+          "$ref": "#/$defs/field"
+        },
+        "conclusions": {
+          "$ref": "#/$defs/field"
+        },
+        "future_work": {
+          "$ref": "#/$defs/field"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/field"
+      }
+    },
+    "sections": {
+      "type": "array",
+      "description": "按论文一级章节顺序；id 取 brief.md 的 S0/S1/…",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S[0-9]{1,3}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "purpose": {
+            "$ref": "#/$defs/field"
+          },
+          "method": {
+            "$ref": "#/$defs/field"
+          },
+          "result": {
+            "$ref": "#/$defs/field"
+          },
+          "conclusion": {
+            "$ref": "#/$defs/field"
+          },
+          "key_points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/field"
+            },
+            "maxItems": 8
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "knowledge_points": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": [
+          "term",
+          "statement"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "concept",
+              "variable",
+              "method",
+              "metric",
+              "result",
+              "constraint",
+              "definition"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "statement": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "evidence": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/field"
+    },
+    "translation": {
+      "description": "可选：按段译文，键为句子 ID 或章节 id",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              },
+              "where": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "status": {
+      "enum": [
+        "success",
+        "partial",
+        "blocked"
+      ]
+    },
+    "contract_values": {
+      "type": "object",
+      "description": "Case-specific fields named by the actual output contract; include the evidence IDs for traceable claims."
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "pattern": "^S[0-9]{1,3}#[0-9]{1,4}$"
+      },
+      "description": "来自 brief.md 的句子 ID；不要写页码或自造 ID"
+    },
+    "field": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 1500
+        },
+        {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 1500
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            },
+            "status": {
+              "enum": [
+                "reported",
+                "not_reported",
+                "not_filled",
+                "uncertain"
+              ],
+              "description": "原文字面未报告时用 not_reported，并在 note 里写原因"
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    }
+  }
+}

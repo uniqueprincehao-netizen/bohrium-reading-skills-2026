@@ -1,0 +1,25 @@
+Sparse Attention for Long Document Classification
+A. Author, B. Author
+
+Abstract
+We test whether sparse attention matches dense attention on long document classification.
+Our method keeps one global token and a local window of 64 tokens, reducing memory from
+quadratic to linear in sequence length. On three benchmarks the sparse model reaches
+94.1 percent accuracy while using 38 percent less memory.
+
+1 Introduction
+Long documents can exceed tens of thousands of tokens, and standard self-attention costs
+memory quadratic in sequence length. Existing sparse methods are mostly validated on
+generation tasks, so their accuracy loss on classification remains unclear.
+
+2 Method
+The model stacks four sparse attention blocks with hidden size 256, a local window of 64
+and one learnable global token. We train with Adam at a learning rate of 3e-4 for 10 epochs.
+
+3 Results
+On THUCNews, IMDB and arXiv the sparse model averages 94.1 percent accuracy, 0.3 points
+below the dense baseline, while memory drops to 62 percent of that baseline.
+
+4 Conclusion
+Sparse attention can approach dense accuracy on long document classification at a much
+smaller memory cost. We did not evaluate inputs longer than 32 thousand tokens.

@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://w3id.org/np-reader/schema/nanopub-1.0.json",
+  "title": "Nanopublication (assertion / provenance / pubinfo)",
+  "type": "object",
+  "required": ["id", "assertion_graph", "provenance_graph", "pubinfo_graph",
+               "assertion", "provenance", "pubinfo"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "np:sha256-<24 hex> = sha256(canonical claim | source id | method version). Stable across runs."
+    },
+    "assertion_graph": {"type": "string"},
+    "provenance_graph": {"type": "string"},
+    "pubinfo_graph": {"type": "string"},
+    "assertion": {
+      "type": "array",
+      "description": "[subject, predicate, object] triples. Predicates are CURIEs from the np/ npr/ rdf/ rdfs/ prov/ dcterms/ pav/ prefixes.",
+      "items": {"type": "array", "minItems": 3, "maxItems": 3,
+                "items": {"type": "string"}}
+    },
+    "provenance": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"}}},
+    "pubinfo": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"}}}
+  },
+  "definitions": {
+    "assertion_terms": {
+      "rdf:type": "npr:Claim",
+      "rdfs:label": "claim text",
+      "npr:subject": "literal",
+      "npr:relation": "npr:<RELATION>",
+      "npr:object": "literal",
+      "npr:condition": "literal, repeatable",
+      "npr:polarity": "positive | negative",
+      "npr:claimType": "npr:quantitative | empirical | causal | comparative | methodological | definitional",
+      "npr:quantity": "IRI of a npr:Quantity node (npr:value / npr:unit / npr:comparator)",
+      "npr:evidence": "IRI of a npr:Evidence node",
+      "npr:confidenceLevel": "high | medium | low",
+      "npr:confidenceScore": "xsd:decimal 0..1",
+      "npr:confidenceBasis": "literal explaining the score"
+    },
+    "evidence_terms": {
+      "npr:quote": "verbatim source slice",
+      "npr:page": "integer",
+      "npr:charStart": "integer offset into the page's canonical text",
+      "npr:charEnd": "integer",
+      "npr:anchor": "p{page}:c{start}-{end}",
+      "npr:section": "abstract | introduction | related_work | methods | results | discussion | conclusion | figure | table",
+      "npr:evidenceType": "npr:direct | npr:figure_table | npr:background",
+      "npr:support": "npr:supports | npr:partially_supports | npr:insufficient | npr:contradicts",
+      "npr:supportScore": "xsd:decimal 0..1",
+      "npr:match": "exact | squeezed",
+      "npr:sentenceId": "sid from doc.json"
+    },
+    "provenance_terms": {
+      "prov:wasDerivedFrom": "source paper IRI",
+      "prov:wasGeneratedBy": "prov:Activity of this run",
+      "prov:used": "source paper IRI",
+      "prov:endedAtTime": "ISO 8601 UTC",
+      "prov:wasAssociatedWith": "\"nanopub-reader <version>\"",
+      "npr:method": "atomic-decomposition-v2",
+      "npr:sourceTextHash": "sha256 of the extracted full text",
+      "npr:fileSha256": "sha256 of the PDF file",
+      "npr:arxivId": "arXiv identifier when present"
+    }
+  }
+}

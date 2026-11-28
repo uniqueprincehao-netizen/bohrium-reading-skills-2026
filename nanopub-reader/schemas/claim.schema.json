@@ -1,0 +1,157 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://w3id.org/np-reader/schema/claim-1.0.json",
+  "title": "Atomic claim with bound evidence",
+  "type": "object",
+  "required": ["claim_id", "claim_text", "subject", "relation", "object",
+               "polarity", "evidence", "binding_status"],
+  "additionalProperties": true,
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Stable identifier inside one run (C01, C02, ...). Unique.",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$"
+    },
+    "claim_text": {
+      "type": "string",
+      "minLength": 8,
+      "description": "The assertion, one predicate, self-contained. Read without the paper and still judgeable true/false."
+    },
+    "subject": {
+      "type": "string",
+      "description": "Entity the claim is about, named as the source names it."
+    },
+    "relation": {
+      "type": "string",
+      "description": "Canonical predicate from vocab/relations.yaml.",
+      "enum": ["CAUSES", "CAUSED_BY", "INCREASES", "DECREASES", "NO_DIFFERENCE",
+               "ASSOCIATES_WITH", "PREDICTS", "OUTPERFORMS", "UNDERPERFORMS",
+               "ENABLES", "REQUIRES", "CONTAINS", "PART_OF", "IS_A", "USES",
+               "MEASURED_BY", "DERIVED_FROM", "HAS_VALUE", "DOMINATES",
+               "SHARE_OF"]
+    },
+    "object": {
+      "type": "string",
+      "description": "What the relation points at: the measured entity, the value with unit, or the compared entity."
+    },
+    "conditions": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Scope that changes truth conditions: population, setting, timepoint, position, exclusion."
+    },
+    "polarity": {
+      "type": "string",
+      "enum": ["positive", "negative"],
+      "default": "positive",
+      "description": "negative only when the source denies the stated relation."
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": ["quantitative", "empirical", "causal", "comparative",
+               "methodological", "definitional"],
+      "description": "Free-form in drafts; normalised here."
+    },
+    "quantities": {
+      "type": "array",
+      "description": "Numbers the claim asserts. String values keep the source formatting ('10 803 231', '47 million').",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {"type": ["number", "string"]},
+          "unit": {"type": "string"},
+          "comparator": {"type": "string", "enum": ["=", ">", "<", "~", ">=", "<="]}
+        },
+        "required": ["value"]
+      }
+    },
+    "asserts_own_result": {
+      "type": "boolean",
+      "default": true,
+      "description": "false when the claim reports another paper's finding."
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/definitions/evidence"}
+    },
+    "binding_status": {
+      "type": "string",
+      "enum": ["bound", "unbound"]
+    },
+    "confidence": {
+      "type": "object",
+      "properties": {
+        "level": {"type": "string", "enum": ["high", "medium", "low"]},
+        "score": {"type": "number", "minimum": 0, "maximum": 1},
+        "basis": {"type": "string"}
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {"$ref": "#/definitions/issue"}
+    }
+  },
+  "definitions": {
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id", "quote", "locator", "evidence_type",
+                   "support", "support_score"],
+      "properties": {
+        "evidence_id": {"type": "string"},
+        "quote": {
+          "type": "string",
+          "description": "Verbatim slice of the source. Must equal doc.json.pages[p-1].text[start:end]."
+        },
+        "locator": {
+          "type": "object",
+          "required": ["page", "char_start", "char_end", "anchor"],
+          "properties": {
+            "page": {"type": "integer", "minimum": 1},
+            "char_start": {"type": "integer", "minimum": 0},
+            "char_end": {"type": "integer", "minimum": 1},
+            "anchor": {"type": "string", "pattern": "^p\\d+:c\\d+-\\d+$"},
+            "block_id": {"type": ["string", "null"]},
+            "sentence_ids": {"type": "array", "items": {"type": "string"}},
+            "section": {"type": "string"},
+            "bbox": {
+              "type": ["array", "null"],
+              "items": {"type": "number"},
+              "description": "[x0,y0,x1,y1] in PDF points; null without a bbox backend."
+            }
+          }
+        },
+        "match": {"type": "string", "enum": ["exact", "squeezed"]},
+        "evidence_type": {
+          "type": "string",
+          "enum": ["direct", "figure_table", "background"]
+        },
+        "support": {
+          "type": "string",
+          "enum": ["supports", "partially_supports", "insufficient", "contradicts"]
+        },
+        "support_score": {"type": "number", "minimum": 0, "maximum": 1},
+        "minimal_span": {
+          "type": ["object", "null"],
+          "description": "Shorter span that already covers every anchor, when one exists.",
+          "properties": {
+            "quote": {"type": "string"},
+            "sid": {"type": "string"},
+            "anchor": {"type": "string"}
+          }
+        }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": {"type": "string"},
+        "severity": {"type": "string", "enum": ["error", "warn", "info"]},
+        "message": {"type": "string"},
+        "basis": {"type": ["object", "null"]},
+        "suggested_fix": {"type": "string"},
+        "claim_id": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "source_id": "paper-a",
+      "path": "primary-material.json",
+      "doi": "10.0000/synthetic.paper.a",
+      "title": "Synthetic Graphene Oxide Membranes for Lithium Recovery",
+      "authors": ["Synthetic Author A"],
+      "license": "CC0-1.0 (synthetic example)",
+      "sha256": "computed-during-self-test"
+    },
+    {
+      "source_id": "paper-b",
+      "path": "secondary-material.json",
+      "doi": "10.0000/synthetic.paper.b",
+      "title": "Synthetic Graphene Oxide Filters under Acidic Conditions",
+      "authors": ["Synthetic Author B"],
+      "license": "CC0-1.0 (synthetic example)",
+      "sha256": "computed-during-self-test"
+    }
+  ],
+  "synthetic_example": true
+}

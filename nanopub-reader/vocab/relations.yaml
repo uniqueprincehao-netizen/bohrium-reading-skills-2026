@@ -1,0 +1,160 @@
+# Controlled relation vocabulary.
+# One row per canonical predicate. `cues` are surface forms matched
+# case-insensitively on word boundaries. `family` drives the upgrade check:
+# a claim may be exported at its family's strength or weaker, never stronger.
+# strength order: causal(4) > comparative(3) > directional(2) > associative(1)
+#                 > structural(0)   [structural is not on the same axis]
+
+version: "1.0.0"
+updated: "2026-11-26"
+
+relations:
+  CAUSES:
+    family: causal
+    strength: 4
+    label: causes
+    inverse: CAUSED_BY
+    cues: [causes, caused by, leads to, led to, results in, resulted in, induces, induced, drives, driven by, gives rise to, due to, because of, attributable to]
+    note: requires an intervention or a stated mechanism; observational co-variation is ASSOCIATES_WITH
+  CAUSED_BY:
+    family: causal
+    strength: 4
+    label: is caused by
+    inverse: CAUSES
+    cues: [is caused by, was caused by, arises from, stems from]
+  INCREASES:
+    family: directional
+    strength: 2
+    label: increases
+    inverse: DECREASES
+    cues: [increases, increased, higher, greater, elevated, raises, raised, improves, improved, enhances, enhanced, boosts, grows, grew, rise, rises, rose, larger, accelerates, accelerated, speeds up, prolongs, extends]
+    note: comparative form needs an explicit comparator to stay directional
+  DECREASES:
+    family: directional
+    strength: 2
+    label: decreases
+    inverse: INCREASES
+    cues: [decreases, decreased, lower, reduced, reduces, diminished, declines, declined, impairs, impaired, drops, fell, falls, smaller, fewer, slows, delayed, delays, shortens]
+  NO_DIFFERENCE:
+    family: null_effect
+    strength: 2
+    label: shows no difference
+    inverse: null
+    cues: [no significant difference, no significant, not significant, no difference, did not differ, does not differ, comparable, similar, unchanged, no effect, did not change, indistinguishable]
+    note: a null result must never be exported as INCREASES or DECREASES
+  ASSOCIATES_WITH:
+    family: associative
+    strength: 1
+    label: is associated with
+    inverse: ASSOCIATES_WITH
+    cues: [associated with, association, associates, correlates with, correlated with, correlation, linked to, linked with, related to, relationship with, co-occurs]
+    note: association is not causation; upgrading this relation is a hard error
+  PREDICTS:
+    family: associative
+    strength: 1
+    label: predicts
+    inverse: PREDICTED_BY
+    cues: [predicts, predicted, predictive of, prognostic for, forecast]
+  OUTPERFORMS:
+    family: comparative
+    strength: 3
+    label: outperforms
+    inverse: UNDERPERFORMS
+    cues: [outperforms, outperformed, better than, superior to, exceeds, exceeded, surpasses, higher than, lower error than, improved over]
+    note: needs both sides of the comparison and the metric
+  UNDERPERFORMS:
+    family: comparative
+    strength: 3
+    label: underperforms
+    inverse: OUTPERFORMS
+    cues: [underperforms, worse than, inferior to, below]
+  ENABLES:
+    family: causal
+    strength: 3
+    label: enables
+    inverse: ENABLED_BY
+    cues: [enables, enabled, allows, allowed, facilitates, facilitated, permits, supports, supported, makes possible]
+    note: capability claim; weaker than CAUSES but stronger than ASSOCIATES_WITH
+  REQUIRES:
+    family: structural
+    strength: 2
+    label: requires
+    inverse: REQUIRED_BY
+    cues: [requires, required, depends on, dependent on, needs, presupposes]
+  CONTAINS:
+    family: structural
+    strength: 0
+    label: contains
+    inverse: PART_OF
+    cues: [contains, consists of, comprises, includes, is composed of, made up of]
+  PART_OF:
+    family: structural
+    strength: 0
+    label: is part of
+    inverse: CONTAINS
+    cues: [part of, component of, belongs to, member of, subset of]
+  IS_A:
+    family: structural
+    strength: 0
+    label: is a
+    inverse: HAS_INSTANCE
+    cues: [is a, is an, refers to, is defined as, denotes, constitutes, is called]
+  DOMINATES:
+    family: comparative
+    strength: 3
+    label: dominates
+    inverse: null
+    cues: [dominates, dominate, dominated, most frequent, most widely adopted, most common, most popular, majority of, prevalent, predominant, largely]
+    note: frequency/rank claim; the share or rank must appear in the evidence span
+  SHARE_OF:
+    family: quantitative
+    strength: 1
+    label: accounts for a share of
+    inverse: null
+    cues: [accounts for, account for, makes up, make up, represents, represent, comprising, consists in, share of, percentage of]
+  USES:
+    family: methodological
+    strength: 0
+    label: uses
+    inverse: USED_BY
+    cues: [uses, using, used, employs, employed, applies, applied, relies on, based on]
+  MEASURED_BY:
+    family: methodological
+    strength: 0
+    label: is measured by
+    inverse: MEASURES
+    cues: [measured by, measured as, quantified by, quantified as, operationalized as, computed as, calculated as]
+  DERIVED_FROM:
+    family: methodological
+    strength: 0
+    label: is derived from
+    inverse: SOURCE_OF
+    cues: [derived from, extracted from, obtained from, converted from, built from, generated from, curated from]
+  HAS_VALUE:
+    family: quantitative
+    strength: 1
+    label: has value
+    inverse: null
+    cues: [reached, amounted to, totalled, equal to, measured at, was found to be, stands at]
+    note: used only for a bare measurement claim (metric + number + unit); the
+          number itself must appear verbatim in the evidence span
+
+# negation / hedging cues used by the polarity and confidence checks
+negations: ["not", "no", "never", "none", "neither", "nor", "without", "fail to", "failed to", "cannot", "unable"]
+hedges: [may, might, could, suggests, suggest, appears, appear, likely, possibly, potentially, seems, indicate, indicates, consistent with]
+certainty: [demonstrate, demonstrates, show, shows, shown, confirm, confirms, establish, establishes, prove, proves, "significant"]
+
+# Only these families sit on one comparable strength axis. Structural,
+# methodological and quantitative claims are anchored by their arguments and
+# numbers, so they are excluded from the upgrade comparison.
+strength_axis: [causal, comparative, directional, null_effect, associative]
+
+family_strength:
+  causal: 4
+  comparative: 3
+  directional: 2
+  null_effect: 2
+  associative: 1
+  structural: 0
+  methodological: 0
+  quantitative: 1

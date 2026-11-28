@@ -1,0 +1,14 @@
+Toxicity of Compound X in a mouse wound model
+
+Abstract-Chronic stress is associated with impaired wound healing in mice. We treated 48 mice with Compound X and measured closure area. Compound X increased wound closure by 32% compared with vehicle at day 7. No significant difference was found in body weight between the two groups. Compound X reduces inflammation and accelerates re-epithelialisation in treated animals. These results suggest that Compound X may improve healing under stress conditions.
+
+1 Introduction
+Wound healing is a complex process. Previous work reported that Compound X causes apoptosis in fibroblasts.
+
+2 Methods
+Animals were housed at 22 degrees and given food ad libitum. Closure area was measured daily.
+
+3 Results
+Closure rates are summarised in Table 1. The effect was larger in males than in females.
+
+Table 1. Closure rates per group at day 7.

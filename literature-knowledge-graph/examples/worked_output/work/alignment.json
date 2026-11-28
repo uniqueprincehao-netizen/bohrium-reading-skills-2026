@@ -1,0 +1,35 @@
+{
+  "decisions": [
+    {
+      "decision":"merge","local_ids":["a-go","b-go"],"canonical_name":"graphene oxide",
+      "rationale":"Both papers explicitly define GO as graphene oxide. This merges only the general material concept, not either physical sample.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"Graphene oxide (GO)"},{"source_id":"paper-b","paragraph_id":"b-p2","quote":"Graphene oxide (GO)"}]
+    },
+    {
+      "decision":"merge","local_ids":["a-task","b-task"],"canonical_name":"lithium recovery",
+      "rationale":"Both papers name the same research task; conditions and results remain separate relations.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p1","quote":"lithium recovery from aqueous solutions"},{"source_id":"paper-b","paragraph_id":"b-p1","quote":"lithium recovery using a graphene oxide filter"}]
+    },
+    {
+      "decision":"merge","local_ids":["a-metric","b-metric"],"canonical_name":"Li+ adsorption capacity",
+      "rationale":"The metric name and units are compatible. Values are not merged because samples and pH conditions differ.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p4","quote":"Li+ adsorption capacity of 28.4 mg/g"},{"source_id":"paper-b","paragraph_id":"b-p5","quote":"Li+ adsorption capacity of 31.1 mg/g"}]
+    },
+    {
+      "decision":"keep_distinct","local_ids":["a-sample","b-sample"],
+      "rationale":"Both use the alias GO membrane, but GO-M1 and GO-M2 have different identifiers and preparation methods; they are not a shared physical sample.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"sample GO-M1, denoted GO membrane, by vacuum filtration"},{"source_id":"paper-b","paragraph_id":"b-p2","quote":"sample GO-M2, also called GO membrane, by spray coating"}]
+    },
+    {
+      "decision":"keep_distinct","local_ids":["a-method","b-method"],
+      "rationale":"The shared abbreviation LSE expands to different method names and must not be merged.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p3","quote":"lithium-selective extraction (LSE)"},{"source_id":"paper-b","paragraph_id":"b-p4","quote":"LSE, meaning lithium sorption experiment"}]
+    },
+    {
+      "decision":"keep_distinct","local_ids":["a-go","b-rgo"],
+      "rationale":"Graphene oxide and reduced graphene oxide are described as separate materials; rGO is a control in paper B.",
+      "evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"Graphene oxide (GO)"},{"source_id":"paper-b","paragraph_id":"b-p3","quote":"Reduced graphene oxide (rGO) was used as a separate control material"}]
+    }
+  ],
+  "synthetic_example": true
+}

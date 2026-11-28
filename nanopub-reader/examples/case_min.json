@@ -1,0 +1,14 @@
+{
+  "case_id": "nanopub-synthetic-demo",
+  "task": "Read the supplied paper and return atomic, evidence-bound claims as nanopublications.",
+  "material": {
+    "text": "../tests/fixture_abstract.txt"
+  },
+  "output_contract": {
+    "claims": "atomic claims with subject/relation/object, conditions, quantities",
+    "nanopublications": "one nanopublication per claim (assertion/provenance/pubinfo)",
+    "status": "success | partial | stuck, with reason",
+    "boundaries": "supported vs weak vs unreported claims"
+  },
+  "_note": "示例 case.json：材料路径相对本文件所在目录。"
+}

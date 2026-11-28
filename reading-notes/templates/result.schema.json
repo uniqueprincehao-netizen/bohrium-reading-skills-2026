@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/reading-notes/result.schema.json",
+  "title": "result.json — 交付主文件",
+  "type": "object",
+  "required": ["case_id", "status", "paper_card", "sections", "evidence", "run"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "status": {"enum": ["success", "partial", "blocked"]},
+    "skill": {
+      "type": "object",
+      "properties": {
+        "name": {"const": "reading-notes"},
+        "version": {"type": "string"},
+        "pipeline": {"type": "string"}
+      }
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "file": {"type": "string"},
+        "kind": {"enum": ["pdf", "docx", "text"]},
+        "pages": {"type": "integer"},
+        "language": {"enum": ["zh", "en", "unknown"]},
+        "backend": {"type": "string"},
+        "structure": {"enum": ["typographic", "numbered", "estimated"]},
+        "chars": {"type": "integer"},
+        "scanned_pages": {"type": "array", "items": {"type": "integer"}}
+      }
+    },
+    "paper_card": {
+      "type": "object",
+      "required": ["research_question", "data", "method", "key_findings",
+                   "limitations", "preconditions"],
+      "additionalProperties": {"$ref": "#/$defs/field"}
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "pages": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+          "role": {"type": "string"},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "children": {"type": "array", "items": {"type": "string"}},
+          "status": {"enum": ["covered", "not_covered", "extra"]},
+          "purpose": {"$ref": "#/$defs/field"},
+          "method": {"$ref": "#/$defs/field"},
+          "result": {"$ref": "#/$defs/field"},
+          "conclusion": {"$ref": "#/$defs/field"},
+          "key_points": {"type": "array", "items": {"$ref": "#/$defs/field"}}
+        }
+      }
+    },
+    "knowledge_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "term", "statement", "status"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^KP[0-9]{1,3}$"},
+          "type": {"type": "string"},
+          "term": {"type": "string"},
+          "statement": {"type": "string"},
+          "status": {"enum": ["reported", "unverified", "not_filled", "not_reported"]},
+          "confidence": {"enum": ["high", "medium", "low", "none"]},
+          "evidence": {"type": "array", "items": {"type": "string"}},
+          "checks": {"type": "object"}
+        }
+      }
+    },
+    "summary": {"type": "string"},
+    "translation": {"type": ["object", "array", "string", "null"]},
+    "evidence": {
+      "type": "object",
+      "required": ["anchor_count", "verified", "verified_rate"],
+      "properties": {
+        "anchor_count": {"type": "integer"},
+        "verified": {"type": "integer"},
+        "exact": {"type": "integer"},
+        "verified_rate": {"type": "number", "minimum": 0, "maximum": 1},
+        "exact_rate": {"type": "number"},
+        "missing": {"type": "array"},
+        "bad_ids": {"type": "array"},
+        "weak_support": {"type": "array"},
+        "numeric_violations": {"type": "array"},
+        "unverified_fields": {"type": "array"},
+        "figures": {"type": "array"},
+        "machine_checked": {"type": "array", "items": {"type": "string"}},
+        "human_review": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "anchors": {"type": "array", "items": {"$ref": "#/$defs/anchor"}},
+        "verified_rate": {"type": "number"},
+        "report": {"type": "string"}
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {"type": "string"},
+          "why": {"type": "string"},
+          "where": {"type": "string"}
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "started": {"type": "string"},
+        "finished": {"type": "string"},
+        "seconds": {"type": "number"},
+        "skill_version": {"type": "string"},
+        "digest_chars": {"type": "integer"},
+        "note_sections": {"type": "integer"}
+      }
+    },
+    "contract": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string"},
+        "fields": {"type": "array", "items": {"type": "string"}},
+        "mapping": {"type": "object"},
+        "unmapped": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["value", "status"],
+      "properties": {
+        "value": {"type": "string"},
+        "status": {"enum": ["reported", "unverified", "not_filled", "not_reported", "derived", "uncertain"]},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "anchors": {"type": "array", "items": {"$ref": "#/$defs/anchor"}},
+        "confidence": {"enum": ["high", "medium", "low", "none"]},
+        "checks": {
+          "type": "object",
+          "properties": {
+            "support": {"type": "number"},
+            "numeric_ok": {"type": "boolean"},
+            "numbers_in_claim": {"type": "array"},
+            "numbers_not_in_evidence": {"type": "array"}
+          }
+        }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "required": ["id", "uid", "page", "quote", "match"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^A[0-9]{1,4}$"},
+        "uid": {"type": "string", "pattern": "^S[0-9]{1,3}#[0-9]{1,4}$"},
+        "page": {"type": "integer", "minimum": 1},
+        "page_claimed": {"type": "integer"},
+        "section": {"type": "string"},
+        "para": {"type": "integer", "minimum": 1},
+        "sent": {"type": "integer", "minimum": 1},
+        "quote": {"type": "string"},
+        "ref": {"type": "string"},
+        "match": {"enum": ["exact", "shifted", "fuzzy", "missing"]},
+        "ratio": {"type": "number"},
+        "bbox": {"type": "array", "items": {"type": "number"}}
+      }
+    }
+  }
+}

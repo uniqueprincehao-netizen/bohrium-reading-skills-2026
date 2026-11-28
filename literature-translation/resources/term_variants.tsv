@@ -1,0 +1,40 @@
+source	canonical	variant	note
+porosity	孔隙率	孔隙度	候选异译，回填前需确认
+permeability	渗透率	渗透性	候选异译，回填前需确认
+viscosity	黏度	粘度	候选异译，回填前需确认
+strain	应变	形变	候选异译，回填前需确认
+robustness	鲁棒性	稳健性	候选异译，回填前需确认
+resilience	韧性	恢复力	候选异译，回填前需确认
+resilience	韧性	弹性	候选异译，回填前需确认
+dataset	数据集	资料集	候选异译，回填前需确认
+baseline	基线	基准线	候选异译，回填前需确认
+simulation	模拟	仿真	候选异译，回填前需确认
+optimization	优化	最佳化	候选异译，回填前需确认
+constraint	约束	限制条件	候选异译，回填前需确认
+uncertainty	不确定性	不确定度	候选异译，回填前需确认
+sensitivity analysis	敏感性分析	灵敏度分析	候选异译，回填前需确认
+standard deviation	标准差	标准偏差	候选异译，回填前需确认
+correlation coefficient	相关系数	关联系数	候选异译，回填前需确认
+mean absolute error	平均绝对误差	平均绝对偏差	候选异译，回填前需确认
+root mean square error	均方根误差	均方根偏差	候选异译，回填前需确认
+carbon emission	碳排放	二氧化碳排放	候选异译，回填前需确认
+remote sensing	遥感	遥感技术	候选异译，回填前需确认
+land use	土地利用	土地用途	候选异译，回填前需确认
+watershed	流域	集水区	候选异译，回填前需确认
+runoff	径流	径流量	候选异译，回填前需确认
+evapotranspiration	蒸散发	蒸散	候选异译，回填前需确认
+precipitation	降水	降雨	候选异译，回填前需确认
+centrality	中心性	中心度	候选异译，回填前需确认
+convergence	收敛	收敛性	候选异译，回填前需确认
+regularization	正则化	正规化	候选异译，回填前需确认
+overfitting	过拟合	过度拟合	候选异译，回填前需确认
+cross-validation	交叉验证	交叉检验	候选异译，回填前需确认
+ground truth	真值	地面真值	候选异译，回填前需确认
+annotation	标注	注释	候选异译，回填前需确认
+benchmark	基准	标杆	候选异译，回填前需确认
+accuracy	准确率	精确度	候选异译，回填前需确认
+precision	精确率	查准率	候选异译，回填前需确认
+recall	召回率	查全率	候选异译，回填前需确认
+microstructure	微观结构	显微结构	候选异译，回填前需确认
+morphology	形貌	形态	候选异译，回填前需确认
+elastic modulus	弹性模量	杨氏模量	候选异译，回填前需确认

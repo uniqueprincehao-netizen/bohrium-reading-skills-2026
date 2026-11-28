@@ -1,0 +1,41 @@
+{
+  "documents": [
+    {
+      "source_id": "paper-a",
+      "entities": [
+        {"local_id":"a-go","name":"graphene oxide","type":"Material","aliases":["GO"],"evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"Graphene oxide (GO)"}]},
+        {"local_id":"a-sample","name":"GO-M1","type":"Sample","aliases":["GO membrane"],"evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"sample GO-M1, denoted GO membrane"}]},
+        {"local_id":"a-method","name":"lithium-selective extraction","type":"Method","aliases":["LSE"],"evidence":[{"source_id":"paper-a","paragraph_id":"a-p3","quote":"lithium-selective extraction (LSE) method"}]},
+        {"local_id":"a-task","name":"lithium recovery","type":"Task","aliases":[],"evidence":[{"source_id":"paper-a","paragraph_id":"a-p1","quote":"lithium recovery from aqueous solutions"}]},
+        {"local_id":"a-metric","name":"Li+ adsorption capacity","type":"Metric","aliases":[],"evidence":[{"source_id":"paper-a","paragraph_id":"a-p4","quote":"Li+ adsorption capacity of 28.4 mg/g"}]}
+      ],
+      "relations": [
+        {"subject_local_id":"a-sample","predicate":"based_on","object_local_id":"a-go","conditions":"sample GO-M1; vacuum filtration","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-a","paragraph_id":"a-p2","quote":"Graphene oxide (GO) was used to prepare sample GO-M1"}]},
+        {"subject_local_id":"a-method","predicate":"uses","object_local_id":"a-sample","conditions":"the method described in paper A","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-a","paragraph_id":"a-p3","quote":"lithium-selective extraction (LSE) method uses GO-M1"}]},
+        {"subject_local_id":"a-method","predicate":"applied_to","object_local_id":"a-task","conditions":"aqueous solutions","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-a","paragraph_id":"a-p3","quote":"uses GO-M1 for lithium recovery"}]},
+        {"subject_local_id":"a-sample","predicate":"reports_value","object_local_id":"a-metric","conditions":"pH 7; sample GO-M1","value":{"number":28.4,"unit":"mg/g","metric":"Li+ adsorption capacity"},"assertion_kind":"author_result","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-a","paragraph_id":"a-p4","quote":"At pH 7, GO-M1 had a Li+ adsorption capacity of 28.4 mg/g"}]}
+      ]
+    },
+    {
+      "source_id": "paper-b",
+      "entities": [
+        {"local_id":"b-go","name":"graphene oxide","type":"Material","aliases":["GO"],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p2","quote":"Graphene oxide (GO)"}]},
+        {"local_id":"b-sample","name":"GO-M2","type":"Sample","aliases":["GO membrane"],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p2","quote":"sample GO-M2, also called GO membrane"}]},
+        {"local_id":"b-rgo","name":"reduced graphene oxide","type":"Material","aliases":["rGO"],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p3","quote":"Reduced graphene oxide (rGO)"}]},
+        {"local_id":"b-method","name":"lithium sorption experiment","type":"Method","aliases":["LSE"],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p4","quote":"LSE, meaning lithium sorption experiment"}]},
+        {"local_id":"b-task","name":"lithium recovery","type":"Task","aliases":[],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p1","quote":"lithium recovery using a graphene oxide filter"}]},
+        {"local_id":"b-metric","name":"Li+ adsorption capacity","type":"Metric","aliases":[],"evidence":[{"source_id":"paper-b","paragraph_id":"b-p5","quote":"Li+ adsorption capacity of 31.1 mg/g"}]}
+      ],
+      "relations": [
+        {"subject_local_id":"b-sample","predicate":"based_on","object_local_id":"b-go","conditions":"sample GO-M2; spray coating","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-b","paragraph_id":"b-p2","quote":"Graphene oxide (GO) was used to prepare sample GO-M2"}]},
+        {"subject_local_id":"b-method","predicate":"uses","object_local_id":"b-sample","conditions":"the experiment described in paper B","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-b","paragraph_id":"b-p4","quote":"lithium sorption experiment, uses GO-M2"}]},
+        {"subject_local_id":"b-method","predicate":"applied_to","object_local_id":"b-task","conditions":"the independent acidic-condition study","value":null,"assertion_kind":"methods","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-b","paragraph_id":"b-p4","quote":"uses GO-M2 for lithium recovery"}]},
+        {"subject_local_id":"b-sample","predicate":"reports_value","object_local_id":"b-metric","conditions":"pH 5; sample GO-M2","value":{"number":31.1,"unit":"mg/g","metric":"Li+ adsorption capacity"},"assertion_kind":"author_result","evidence_strength":"direct","polarity":"positive","evidence":[{"source_id":"paper-b","paragraph_id":"b-p5","quote":"At pH 5, GO-M2 had a Li+ adsorption capacity of 31.1 mg/g"}]}
+      ]
+    }
+  ],
+  "uncertainties": [
+    {"topic":"Li+ adsorption capacity at pH 9","status":"not_reported","source_id":"paper-a","paragraph_id":"a-p6","quote":"The capacity at pH 9 was not reported."}
+  ],
+  "synthetic_example": true
+}

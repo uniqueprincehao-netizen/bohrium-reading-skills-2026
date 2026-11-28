@@ -1,0 +1,7 @@
+{
+  "sources": [
+    {"source_id":"paper-a","path":"primary-material.json","paragraph_count":6},
+    {"source_id":"paper-b","path":"secondary-material.json","paragraph_count":6}
+  ],
+  "synthetic_example": true
+}

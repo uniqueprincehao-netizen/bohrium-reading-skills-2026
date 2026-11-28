@@ -1,0 +1,17 @@
+{
+  "case_id": "synthetic-two-paper-v1",
+  "doi": "10.0000/synthetic.paper.a",
+  "title": "Synthetic Graphene Oxide Membranes for Lithium Recovery",
+  "authors": ["Synthetic Author A"],
+  "output_contract": {
+    "status": {"type": "string"},
+    "sources": {"type": "array"},
+    "entities": {"type": "array"},
+    "relations": {"type": "array"},
+    "alignment_decisions": {"type": "array"},
+    "queries": {"type": "array"},
+    "uncertainties": {"type": "array"},
+    "change_records": {"type": "array"}
+  },
+  "synthetic_example": true
+}

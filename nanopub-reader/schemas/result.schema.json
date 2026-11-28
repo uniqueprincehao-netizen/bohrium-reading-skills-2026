@@ -1,0 +1,305 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://w3id.org/np-reader/schema/result-1.0.json",
+  "title": "np_run result.json",
+  "type": "object",
+  "required": [
+    "case_id",
+    "status",
+    "status_reason",
+    "material",
+    "summary",
+    "claims",
+    "boundaries",
+    "uncertainty",
+    "run"
+  ],
+  "properties": {
+    "case_id": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ],
+      "description": "Echoed from case.json when present; otherwise the paper identifier."
+    },
+    "task": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "stuck"
+      ],
+      "description": "success only when every claim is bound and no error-level flag exists."
+    },
+    "status_reason": {
+      "type": "string"
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "tool",
+        "version",
+        "method",
+        "schema",
+        "generated_at"
+      ],
+      "properties": {
+        "tool": {
+          "const": "nanopub-reader"
+        },
+        "version": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "schema": {
+          "type": "string"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "required": [
+        "filename",
+        "sha256",
+        "pages",
+        "text_layer"
+      ],
+      "properties": {
+        "filename": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pages": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "doi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "arxiv_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text_layer": {
+          "type": "object",
+          "required": [
+            "present",
+            "quality"
+          ],
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "chars": {
+              "type": "integer"
+            },
+            "chars_per_page": {
+              "type": "number"
+            },
+            "quality": {
+              "type": "string",
+              "enum": [
+                "good",
+                "sparse",
+                "poor",
+                "none"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "integer"
+        },
+        "with_verified_evidence": {
+          "type": "integer"
+        },
+        "nanopublications": {
+          "type": "integer"
+        },
+        "bound_claims": {
+          "type": "integer"
+        },
+        "errors": {
+          "type": "integer"
+        },
+        "warnings": {
+          "type": "integer"
+        },
+        "info": {
+          "type": "integer"
+        },
+        "mean_support": {
+          "type": "number"
+        },
+        "confidence_levels": {
+          "type": "object"
+        },
+        "issues_by_code": {
+          "type": "object"
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "https://w3id.org/np-reader/schema/claim-1.0.json"
+      }
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array"
+        },
+        "conflicts": {
+          "type": "array"
+        },
+        "dropped_duplicates": {
+          "type": "array"
+        }
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "description": "The part of the answer that says what is NOT known.",
+      "required": [
+        "supported",
+        "weak_or_unsupported",
+        "not_reported",
+        "unresolved"
+      ],
+      "properties": {
+        "supported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weak_or_unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_reported": {
+          "type": "array"
+        },
+        "unresolved": {
+          "type": "array"
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every caveat the run wants on the record, in plain language."
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "result_json": {
+          "type": "string"
+        },
+        "nanopubs_jsonld": {
+          "type": "string"
+        },
+        "nanopubs_trig": {
+          "type": "string"
+        },
+        "claims_csv": {
+          "type": "string"
+        },
+        "claims_json": {
+          "type": "string"
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "output_contract": {
+      "type": "object",
+      "description": "The platform's declared fields, echoed back with per-field fulfilment status.",
+      "properties": {
+        "declared_by_platform": {
+          "type": [
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "fulfilled": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

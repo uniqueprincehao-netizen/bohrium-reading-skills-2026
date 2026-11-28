@@ -1,0 +1,16 @@
+{
+  "source_id": "paper-a",
+  "doi": "10.0000/synthetic.paper.a",
+  "title": "Synthetic Graphene Oxide Membranes for Lithium Recovery",
+  "authors": ["Synthetic Author A"],
+  "license": "CC0-1.0 (synthetic example)",
+  "paragraphs": [
+    {"paragraph_id":"a-p1","section":"Abstract","text":"We study lithium recovery from aqueous solutions with a graphene oxide membrane."},
+    {"paragraph_id":"a-p2","section":"Methods","text":"Graphene oxide (GO) was used to prepare sample GO-M1, denoted GO membrane, by vacuum filtration."},
+    {"paragraph_id":"a-p3","section":"Methods","text":"Our lithium-selective extraction (LSE) method uses GO-M1 for lithium recovery."},
+    {"paragraph_id":"a-p4","section":"Results","text":"At pH 7, GO-M1 had a Li+ adsorption capacity of 28.4 mg/g."},
+    {"paragraph_id":"a-p5","section":"Results","text":"GO-M1 outperformed the untreated GO membrane under the same pH 7 test."},
+    {"paragraph_id":"a-p6","section":"Limitations","text":"The capacity at pH 9 was not reported."}
+  ],
+  "synthetic_example": true
+}

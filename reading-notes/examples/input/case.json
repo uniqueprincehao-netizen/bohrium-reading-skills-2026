@@ -1,0 +1,5 @@
+{
+  "case_id": "example-synthetic-001",
+  "output_contract": ["paper_card", "section_notes", "knowledge_points", "evidence"],
+  "note": "示例：合成材料，非正式评测案例"
+}

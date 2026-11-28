@@ -1,0 +1,10 @@
+{
+  "queries": [
+    {"query_id":"q1","query_type":"entity_evidence","question":"Which passages define GO in each paper?","target":"graphene oxide"},
+    {"query_id":"q2","query_type":"compare_sources","question":"What Li+ adsorption capacities are reported, under which samples and pH conditions?","target":"Li+ adsorption capacity"},
+    {"query_id":"q3","query_type":"relations","question":"Which sample does paper A's lithium-selective extraction use?","subject":"lithium-selective extraction","predicate":"uses","direction":"out"},
+    {"query_id":"q4","query_type":"path","question":"Is there an evidenced path from GO-M1 to lithium recovery?","source":"GO-M1","target":"lithium recovery","max_depth":4},
+    {"query_id":"q5","query_type":"unresolved","question":"Can the graph report Li+ adsorption capacity at pH 9?","target":"Li+ adsorption capacity","conditions":"pH 9"}
+  ],
+  "synthetic_example": true
+}

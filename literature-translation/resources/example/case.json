@@ -1,0 +1,13 @@
+{
+  "case_id": "example-001",
+  "task": "把 sample_source.txt 译成中文，段落一一对应，保留数字、单位与引用标记，术语全篇统一。",
+  "materials": ["sample_source.txt"],
+  "output_contract": {
+    "case_id": "",
+    "translation": "段落级双语对照",
+    "terms": "术语表",
+    "evidence": "每段锚点",
+    "status": "",
+    "uncertainty": "不确定项"
+  }
+}
