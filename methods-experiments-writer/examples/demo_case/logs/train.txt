@@ -1,0 +1,9 @@
+[2026-03-02 09:14:02] device=cuda:0 name=NVIDIA A100-SXM4-40GB
+[2026-03-02 09:14:02] torch=2.1.0 cuda=12.1
+[2026-03-02 09:14:03] seed=42 lr=0.0001 batch_size=16
+[2026-03-02 09:14:03] train_size=960 val_size=120 test_size=120
+[2026-03-02 09:41:55] epoch 1/30 loss=1.2041
+[2026-03-02 11:52:18] epoch 30/30 loss=0.3317
+[2026-03-02 11:52:19] best val macro_f1: 0.7734
+[2026-03-02 11:52:19] test accuracy: 0.7860
+[2026-03-02 11:52:19] total training time: 2h38m

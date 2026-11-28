@@ -1,0 +1,20 @@
+{
+  "case_id": "demo-toybench-hintnet",
+  "task": "请依据提供的材料，撰写论文第 3 章「方法与实验」，语言为中文，需包含数据、方法步骤、训练设置、对照实验与限制条件。所有数值必须能回溯到材料。",
+  "output_contract": {
+    "section_text": "完整的「方法与实验」章节正文（Markdown）",
+    "parameter_table": "参数表，含名称、取值、单位、作用对象与来源",
+    "data_statement": "数据集与划分说明",
+    "baseline_table": "对照实验表，含版本、预算匹配、运行次数与离散度",
+    "reproducibility": "复现清单，含代码版本、环境、命令与种子",
+    "open_questions": "需作者确认的问题清单",
+    "source_map": "数值与来源的映射"
+  },
+  "materials": [
+    "manuscript.md",
+    "configs/train.yaml",
+    "logs/train.txt",
+    "src/train.py",
+    "requirements.txt"
+  ]
+}

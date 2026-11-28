@@ -1,0 +1,7 @@
+baselines:
+  - name: 线性基线
+    version: 本文复现，commit 未知
+    budget: 同数据划分，未调参
+    metric: macro_f1
+    n_runs: 3
+    dispersion: ±0.004

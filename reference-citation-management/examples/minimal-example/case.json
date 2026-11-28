@@ -1,0 +1,34 @@
+{
+  "case_id": "minimal-01",
+  "manuscript": "# 城市绿地降温效应初探\n\n已有研究表明，城市绿地能显著降低周边地表温度。\n本研究发现，绿地斑块面积每增加10%，降温幅度约为0.3℃。\n",
+  "library": [
+    {
+      "id": "greenspace-2021",
+      "title": "Cooling effect of urban green space on land surface temperature",
+      "authors": ["Chen, Wei", "Zhao, Lin"],
+      "year": 2021,
+      "journal": "Urban Forestry & Urban Greening",
+      "volume": "64",
+      "pages": "127-139",
+      "doi": "10.1016/j.ufug.2021.127139",
+      "type": "journal",
+      "abstract": "Urban green space significantly reduces surrounding land surface temperature; cooling effect increases with patch area."
+    },
+    {
+      "id": "dup-of-greenspace-2021",
+      "title": "Cooling effect of urban green space on land surface temperature",
+      "authors": ["Chen W", "Zhao L"],
+      "year": 2021,
+      "journal": "Urban Forestry & Urban Greening",
+      "volume": "64",
+      "pages": "127-139",
+      "doi": "10.1016/j.ufug.2021.127139",
+      "type": "journal"
+    }
+  ],
+  "output_contract": {
+    "manuscript_path": "定稿路径",
+    "reference_list": "参考文献表",
+    "status": "状态"
+  }
+}

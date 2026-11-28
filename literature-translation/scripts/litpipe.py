@@ -525,7 +525,7 @@ def cmd_terms(work="/app/work", top=80, core=None):
     scope = meta.get("scope") or {}
     units = [u for u in units if in_scope(u, scope)]
 
-    core_path = Path(core) if core else SKILL_DIR / "resources" / "glossary_core.tsv"
+    core_path = Path(core) if core else SKILL_DIR / "resources" / "glossary_core.txt"
     core_rows = load_core(core_path) if core_path.exists() else []
     core_map = {r["source"].lower(): r for r in core_rows}
 
@@ -929,7 +929,7 @@ def cmd_ingest(work="/app/work", batch=None, result=None):
 # check / fix
 # --------------------------------------------------------------------------- #
 def _load_variants(path=None):
-    path = Path(path) if path else SKILL_DIR / "resources" / "term_variants.tsv"
+    path = Path(path) if path else SKILL_DIR / "resources" / "term_variants.txt"
     out = {}
     for r in read_tsv(path):
         src, canon, var = r.get("source", ""), r.get("canonical", ""), r.get("variant", "")

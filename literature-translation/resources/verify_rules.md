@@ -16,7 +16,7 @@
 | `FORMULA_LOST` | 公式主体丢失 | error | 公式段含 `=` 而译文无 `=` 且无"见/未解析"说明 | 公式原样；无法解析则标注 |
 | `EQNO_MISSING` | 公式编号丢失 | error | 原文行末 `(n)` 未在译文出现 | 补回编号 |
 | `TERM_MISSING` | 未按术语表译 | error | 锁定术语在原文出现，译文中既无 `target` 也无 `abbr` | 按表回填；要改先改表 |
-| `TERM_VARIANT` | 术语异译 | warn | 译文出现 `term_variants.tsv` 中的异译 | `fix --apply` 批量回填并留痕 |
+| `TERM_VARIANT` | 术语异译 | warn | 译文出现 `term_variants.txt` 中的异译 | `fix --apply` 批量回填并留痕 |
 | `NEG_MISSING` | 否定/限定丢失 | error | 原文有否定词，译文无任何否定表达 | 逐句核对否定范围后重译 |
 | `NEG_COUNT` | 否定数量异常 | warn | 原文 n 个，译文 0 或相差 > max(1,n) | 检查是否合并/新增否定 |
 | `HEDGE_OVERCLAIM` | 或然语气升级 | warn | 原文有 may/suggest 等，译文无或然词却含"证明/必然/一定" | 还原或然语气 |
@@ -65,4 +65,4 @@
 - 数字比对看多重集，不校验数字与单位的配对（`0.35 m2` 与 `0.35 m` 不会报错）。
 - 表格若被抽取成纯文本，行列关系可能已丢失，需对照原件。
 - 双栏 PDF 的阅读顺序是启发式，Step 1 的人工确认不可省。
-- 中文同义表达（"孔隙率" vs "孔隙度"）只有进了 `term_variants.tsv` 才能自动识别。
+- 中文同义表达（"孔隙率" vs "孔隙度"）只有进了 `term_variants.txt` 才能自动识别。

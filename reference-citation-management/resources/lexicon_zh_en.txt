@@ -1,0 +1,289 @@
+﻿# 中英学术术语对译表（检索用，非翻译词典）
+# 格式：中文术语<TAB>英文对应词（逗号分隔，含词形变体与同义表达）
+# 用途：中文正文检索英文文献、英文正文检索中文文献时的软匹配桥梁。
+# 只影响候选排序，不改变任何著录字段；未收录术语按无对译处理。
+韧性	resilience,resilient
+恢复	recovery,recover,restoration,restore
+恢复时间	recovery time,time to recovery
+抵抗	resistance,absorption,absorb
+适应	adaptation,adaptive
+扰动	disturbance,disruption,perturbation,shock
+冲击	shock,impact
+网络	network,networks
+网络拓扑	network topology,topology,topological
+拓扑	topology,topological
+节点	node,nodes
+站点	station,stations
+车站	station
+线路	line,route
+线网	network,line network
+城市轨道交通	urban rail,metro,subway,rail transit
+地铁	metro,subway
+轨道交通	rail transit,rail transport
+客流	passenger flow,ridership,traffic flow,demand
+客运量	ridership,passenger volume,passenger throughput
+断面客流	cross-section flow,section flow
+高峰	peak,peak hour
+运营	operation,operational
+调度	dispatching,scheduling
+运输	transport,transportation
+交通	transport,traffic
+传播	propagation,spread,diffusion
+扩散	diffusion,spread
+级联	cascade,cascading
+失效	failure,breakdown
+脆弱性	vulnerability,vulnerable
+鲁棒性	robustness,robust
+可靠性	reliability,reliable
+稳定性	stability,stable
+安全性	safety,security
+风险	risk
+风险评估	risk assessment
+评价	evaluation,assessment,appraisal
+评价指标	indicator,evaluation index
+指标	indicator,index,metric
+指标体系	indicator system,index system
+测度	measure,measurement,quantify
+度量	metric,measure
+模型	model,modelling,modeling
+建模	modelling,modeling
+仿真	simulation,simulate
+算法	algorithm
+优化	optimization,optimisation,optimize
+预测	forecast,prediction,predict
+估计	estimation,estimate
+回归	regression
+聚类	clustering,cluster
+分类	classification,classify
+相关性	correlation,correlated
+因果	causality,causal
+显著性	significance,significant
+统计	statistics,statistical
+样本	sample
+数据	data,dataset
+面板数据	panel data
+时间序列	time series
+空间	spatial,space
+时空	spatio-temporal,spatiotemporal,temporal and spatial
+时空特征	spatio-temporal characteristics
+特征	characteristic,feature,pattern
+影响因素	influencing factor,determinant,driver
+机制	mechanism
+机理	mechanism
+路径	path,pathway
+效率	efficiency,efficient
+绩效	performance
+成本	cost
+收益	benefit,return
+经济	economic,economy
+政策	policy
+治理	governance
+管理	management,manage
+规划	planning,plan
+设计	design
+方法	method,methodology,approach
+框架	framework
+系统	system
+体系	system,framework
+理论	theory,theoretical
+实证	empirical
+案例	case study,case
+综述	review,overview
+文献	literature,reference
+研究	research,study
+分析	analysis,analyze,analyse
+比较	comparison,comparative
+影响	impact,influence,effect
+作用	effect,role
+关系	relationship,relation
+差异	difference,disparity
+变化	change,variation
+趋势	trend
+增长	growth,increase
+下降	decline,decrease,drop
+上升	increase,rise
+波动	fluctuation,volatility
+重构	reconfiguration,restructuring
+供需	supply and demand
+匹配	matching,mismatch
+容量	capacity
+负荷	load
+拥堵	congestion,crowded
+延误	delay
+排放	emission
+能源	energy
+电力	power,electricity
+可再生能源	renewable energy
+碳中和	carbon neutrality
+碳排放	carbon emission
+气候	climate
+温度	temperature
+降水	precipitation,rainfall
+土壤	soil
+水质	water quality
+污染	pollution,contaminant
+生态	ecosystem,ecological
+环境	environment,environmental
+土地利用	land use
+城市	urban,city
+区域	regional,region
+空间结构	spatial structure
+人口	population
+就业	employment
+收入	income
+消费	consumption
+投资	investment
+市场	market
+产业	industry,industrial
+供应链	supply chain
+物流	logistics
+制造	manufacturing
+企业	firm,enterprise,company
+创新	innovation,innovative
+技术	technology,technological
+数字化	digital,digitalization
+人工智能	artificial intelligence,machine learning
+机器学习	machine learning
+深度学习	deep learning
+神经网络	neural network
+大语言模型	large language model,LLM
+自然语言处理	natural language processing
+图像	image
+识别	recognition,identify,identification
+检测	detection,detect
+诊断	diagnosis,diagnostic
+监测	monitoring,monitor
+传感	sensor,sensing
+控制	control
+信号	signal
+通信	communication
+计算	computing,computation
+内存	memory
+并行	parallel
+分布式	distributed
+隐私	privacy
+公平	fairness,equity
+伦理	ethics,ethical
+法律	law,legal
+监管	regulation,regulatory
+健康	health
+疾病	disease
+医疗	medical,healthcare
+药物	drug
+基因	gene,genetic
+细胞	cell
+蛋白	protein
+免疫	immune,immunity
+患者	patient
+临床	clinical
+试验	experiment,trial
+实验	experiment,experimental
+测量	measurement,measure
+误差	error
+精度	accuracy,precision
+分辨率	resolution
+尺度	scale
+阈值	threshold
+参数	parameter
+变量	variable
+权重	weight
+因子	factor
+维度	dimension,dimensional
+结构	structure,structural
+功能	function,functional
+性能	performance
+质量	quality
+数量	quantity
+规模	scale,size
+比例	ratio,proportion
+百分比	percentage,percent
+速率	rate,speed
+周期	cycle,period
+阶段	stage,phase
+过程	process
+演化	evolution,evolutionary
+动态	dynamic,dynamics
+静态	static
+稳态	steady state
+平衡	equilibrium,balance
+协同	synergy,synergistic
+耦合	coupling,coupled
+反馈	feedback
+阈值效应	threshold effect
+非线性	nonlinear
+复杂	complex,complexity
+不确定	uncertainty,uncertain
+随机	random,stochastic
+概率	probability,probabilistic
+分布	distribution
+密度	density
+强度	intensity
+梯度	gradient
+通勤	commuting,commuter
+出行	travel,trip
+换乘	transfer
+时刻表	timetable,schedule
+延误传播	delay propagation
+应急	emergency
+疏散	evacuation
+救援	rescue
+维修	maintenance
+更新	renewal,replacement
+寿命	lifespan,life cycle
+全生命周期	life cycle
+成本效益	cost-benefit
+可行性	feasibility
+方案	scheme,scenario,plan
+情景	scenario
+模拟	simulation,simulate
+对比	comparison,compare
+优势	advantage,benefit
+局限	limitation,limitation
+不足	shortcoming,gap,deficiency
+展望	outlook,future direction
+建议	recommendation,suggestion
+结论	conclusion
+讨论	discussion
+贡献	contribution
+假设	hypothesis,assumption
+验证	validation,verify,validate
+检验	test,examine
+证明	evidence,prove
+表明	indicate,show,suggest
+指出	point out,note
+提出	propose,proposed
+构建	construct,build,develop
+建立	establish,build
+应用	application,apply
+实现	implementation,realize
+提高	improve,enhance
+降低	reduce,decrease
+增加	increase
+减少	decrease,reduce
+促进	promote,facilitate
+制约	constraint,restrict
+驱动	driver,driving force
+主导	dominant,leading
+核心	core,key
+关键	key,critical
+重要	important,significant
+显著	significant,notable
+明显	obvious,evident
+较低	relatively low
+较高	relatively high
+差异显著	significant difference
+绿地	green space,greenspace,green area,vegetation
+绿化	greening,green space,vegetation
+植被	vegetation,plant cover
+城市热岛	urban heat island,heat island
+热岛	heat island
+地表温度	land surface temperature,surface temperature
+降温	cooling,cool down,temperature reduction
+升温	warming,temperature increase
+绿地系统	green space system,urban green infrastructure
+公园	park,green park
+景观	landscape
+斑块	patch,landscape patch
+覆盖率	coverage,coverage rate
+蒸腾	transpiration
+遮荫	shade,shading

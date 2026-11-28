@@ -1,0 +1,22 @@
+steps:
+  - id: S1
+    name: 分词与截断
+    input: 原始文本
+    operation: 小写化后按 WordPiece 分词，截断至 128 个 token
+    output: token id 序列
+  - id: S2
+    name: 编码
+    input: token id 序列
+    operation: 送入两层 Transformer 编码器，取 [CLS] 位置隐状态
+    output: 句向量 h（维度 256）
+  - id: S3
+    name: 提示适配
+    input: 句向量 h、类别描述文本
+    operation: 用类别描述编码得到类别权重矩阵 W
+    output: 类别权重 W
+  - id: S4
+    name: 判决
+    input: 句向量 h、类别权重 W
+    operation: 计算余弦相似度并取最大值
+    output: 预测类别
+    decision: 若最大相似度低于阈值 0.2，则标记为「不确定」并转人工

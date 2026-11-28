@@ -1,0 +1,24 @@
+# 示意用合成配置
+seed: 42
+model:
+  name: HintNet-base
+  pretrained: toy-encoder-small
+  input_size: 128
+data:
+  dataset: ToyBench-1k
+  version: v1.2
+  split: "8:1:1"
+  preprocess: lowercase; truncate to 128 tokens; strip html
+train:
+  optimizer: AdamW
+  lr: 1.0e-4
+  weight_decay: 0.01
+  batch_size: 16
+  epochs: 30
+  scheduler: cosine
+  warmup_ratio: 0.1
+  precision: bf16
+  dropout: 0.1
+eval:
+  metrics: accuracy; macro_f1
+  primary_metric: macro_f1

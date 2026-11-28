@@ -1,0 +1,118 @@
+{
+  "case_id": "demo-metro-resilience",
+  "task": "把这份中文稿件的引用补齐：需要来源支撑的句子要挂上引用，句末和图表注里的编号要跟着重排；文末 8 条里有重复著录和预印本/正式版并存的情况，请合并并说明判据；最后按 GB/T 7714—2015 顺序编码制输出，并核验每条文献是否真实、是否对得上句子。",
+  "style": "GB/T 7714-2015",
+  "system": "顺序编码制",
+  "manuscript": "# 风险扰动下城市轨道交通网络客流韧性研究\n\n## 1 引言\n\n近年来，城市轨道交通网络的客流波动显著加剧，运营安全面临新的挑战[1]。已有研究表明，网络拓扑结构会显著影响客流的传播范围。在2020年至2023年间，全网日均客运量下降了约34%，而高峰小时断面客流上升了12%。本文构建韧性评价指标体系，测算线网在扰动下的恢复能力。\n\n## 2 文献综述\n\n关于韧性的概念，学界普遍将其定义为系统吸收扰动并恢复功能的能力。既有研究多采用复杂网络指标刻画拓扑韧性。然而，这些指标对运营层面的供需匹配关注不足，难以解释客流重构现象。\n\n## 3 研究方法\n\n如表1所示，本文选取12个指标构建评价体系，涵盖抵抗、恢复与适应三个维度。\n\n表1 韧性评价指标体系\n\n注：指标来源文献[3]。\n\n## 4 结果与讨论\n\n结果显示，核心区线网的恢复时间比外围区长2.4倍，说明站点度中心性与恢复速度呈正相关。\n\n## 5 结论\n\n本文提出的指标体系可用于扰动情境下的线网韧性评估，为运营决策提供依据。\n\n## 参考文献\n\n[1] 李明, 王强. 城市轨道交通网络韧性测度方法[J]. 交通运输工程学报, 2021, 21(3): 45-56.\n\n[2] 张华. 复杂网络视角下的地铁客流传播[J]. 城市交通, 2020, 18(2): 33-41.\n\n[3] LIU Y, WANG H. Resilience of metro networks under disruptions[J]. Transportation Research Part A, 2022, 158: 210-228. DOI: 10.1016/j.tra.2022.01.007.\n\n[4] Liu Y, Wang H. Resilience of metro networks under disruptions[J]. Transportation Research Part A, 2022, 158: 210-228. DOI: 10.1016/j.tra.2022.01.007.\n\n[5] CHEN L. Recovery time and degree centrality in metro systems[J]. arXiv preprint arXiv:2103.01234, 2021.\n\n[6] CHEN L. Recovery time and degree centrality in metro systems[J]. Journal of Transport Geography, 2022, 99: 103-118. DOI: 10.1016/j.jtrangeo.2022.103118.\n\n[7] 王芳. 城市轨道交通客流时空特征分析[J]. 交通运输系统工程与信息, 2023, 23(1): 88-96.\n\n[8] WANG F. Spatio-temporal characteristics of metro passenger flow[J]. Journal of Advanced Transportation, 2023, 23: 88-96.\n",
+  "library": [
+    {
+      "id": "L01",
+      "type": "journal",
+      "title": "城市轨道交通网络韧性测度方法",
+      "authors": ["李明", "王强"],
+      "year": 2021,
+      "journal": "交通运输工程学报",
+      "volume": "21",
+      "issue": "3",
+      "pages": "45-56",
+      "language": "zh",
+      "abstract": "构建城市轨道交通网络韧性评价指标体系，从抵抗、恢复、适应三个维度测度线网在扰动情境下的功能保持与恢复能力。"
+    },
+    {
+      "id": "L02",
+      "type": "journal",
+      "title": "复杂网络视角下的地铁客流传播",
+      "authors": ["张华"],
+      "year": 2020,
+      "journal": "城市交通",
+      "volume": "18",
+      "issue": "2",
+      "pages": "33-41",
+      "language": "zh",
+      "abstract": "基于复杂网络理论分析地铁网络拓扑结构对客流传播的影响，站点度中心性与客流传播范围正相关，网络拓扑显著影响传播速度。"
+    },
+    {
+      "id": "L03",
+      "type": "journal",
+      "title": "Resilience of metro networks under disruptions",
+      "authors": ["Liu Y", "Wang H"],
+      "year": 2022,
+      "journal": "Transportation Research Part A",
+      "volume": "158",
+      "pages": "210-228",
+      "doi": "10.1016/j.tra.2022.01.007",
+      "language": "en",
+      "abstract": "We quantify the resilience of metro networks under disruptions, measuring absorption capacity and post-disruption recovery of network performance."
+    },
+    {
+      "id": "L04",
+      "type": "journal",
+      "title": "Resilience of metro networks under disruptions",
+      "authors": ["Liu Y", "Wang H"],
+      "year": 2022,
+      "journal": "Transportation Research Part A",
+      "volume": "158",
+      "pages": "210-228",
+      "doi": "10.1016/j.tra.2022.01.007",
+      "language": "en",
+      "abstract": "CNKI 导出记录，与 L03 为同一条文献。"
+    },
+    {
+      "id": "L05",
+      "type": "preprint",
+      "title": "Recovery time and degree centrality in metro systems",
+      "authors": ["Chen L"],
+      "year": 2021,
+      "journal": "arXiv preprint arXiv:2103.01234",
+      "language": "en",
+      "abstract": "We show that recovery time after a disruption is strongly associated with station degree centrality in metro systems."
+    },
+    {
+      "id": "L06",
+      "type": "journal",
+      "title": "Recovery time and degree centrality in metro systems",
+      "authors": ["Chen L"],
+      "year": 2022,
+      "journal": "Journal of Transport Geography",
+      "volume": "99",
+      "pages": "103-118",
+      "doi": "10.1016/j.jtrangeo.2022.103118",
+      "language": "en",
+      "abstract": "Station degree centrality explains recovery time after disruptions in metro systems; central stations recover faster."
+    },
+    {
+      "id": "L07",
+      "type": "journal",
+      "title": "城市轨道交通客流时空特征分析",
+      "authors": ["王芳"],
+      "year": 2023,
+      "journal": "交通运输系统工程与信息",
+      "volume": "23",
+      "issue": "1",
+      "pages": "88-96",
+      "language": "zh",
+      "abstract": "分析2019—2023年城市轨道交通客流的时空分布特征，全网日均客运量下降约34%，高峰小时断面客流上升，客流波动显著加剧。"
+    },
+    {
+      "id": "L08",
+      "type": "journal",
+      "title": "Spatio-temporal characteristics of metro passenger flow",
+      "authors": ["Wang F"],
+      "year": 2023,
+      "journal": "Journal of Advanced Transportation",
+      "volume": "23",
+      "pages": "88-96",
+      "language": "en",
+      "abstract": "Spatio-temporal characteristics of metro passenger flow, daily ridership decline and peak-hour flow increase."
+    }
+  ],
+  "output_contract": {
+    "manuscript_path": "可编辑定稿（正文含引用标记）",
+    "reference_list": "文末参考文献表",
+    "citation_plan": "每处引用的落点与匹配依据",
+    "dedup_report": "重复条目合并判据",
+    "verification_report": "来源核验与一致性检查",
+    "change_log": "逐条改动记录",
+    "status": "运行状态"
+  }
+}

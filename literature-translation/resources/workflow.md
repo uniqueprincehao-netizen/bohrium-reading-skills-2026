@@ -140,8 +140,8 @@ python3 $SKILL/scripts/litpipe.py ingest --work /app/work \
 
 ## 7. 扩展与维护
 
-- **加术语**：直接编辑 `resources/glossary_core.tsv`（`confidence=high|medium`），或写 `terms.agent.tsv` 覆盖；不要改脚本里的规则。
-- **加异译**：编辑 `resources/term_variants.tsv`（`source canonical variant`），`fix` 会用它回填。
+- **加术语**：直接编辑 `resources/glossary_core.txt`（`confidence=high|medium`），或写 `terms.agent.tsv` 覆盖；不要改脚本里的规则。
+- **加异译**：编辑 `resources/term_variants.txt`（`source canonical variant`），`fix` 会用它回填。
 - **调阈值**：`checks.py` 里 `LEN_SHORT`（0.85）、`LEN_LONG`（3.2）是经验值，换语种/领域时按语料重估。
 - **换领域**：`terms --core <your_glossary.tsv>` 可以换成学科专用表，接口不变。
 - **自检**：`python3 $SKILL/scripts/litpipe.py selftest` 用自撰材料跑通全链路，并断言三个检查码（`NUM_MISSING`/`TERM_VARIANT`/`CIT_MISSING`）确实能触发。改脚本后先跑它。

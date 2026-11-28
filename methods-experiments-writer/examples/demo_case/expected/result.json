@@ -1,0 +1,28 @@
+{
+  "example_only": true,
+  "case_id": "demo-toybench-hintnet",
+  "status": "partial",
+  "metrics": {
+    "number_gate": {
+      "total": 29,
+      "matched": 29,
+      "unmatched": 0,
+      "pass_": true
+    }
+  },
+  "fact_source_map": [
+    {
+      "param": "train.epochs",
+      "label": "训练轮数",
+      "value": "30",
+      "unit": "epochs",
+      "source": "logs/train.txt#L5",
+      "channel": "log",
+      "confidence": 0.92
+    }
+  ],
+  "unreported": [
+    "重复次数",
+    "启动命令"
+  ]
+}

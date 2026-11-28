@@ -148,7 +148,7 @@ python3 $SKILL/scripts/litpipe.py fix --work /app/work            # 预览
 python3 $SKILL/scripts/litpipe.py fix --work /app/work --apply    # 写入并留痕
 ```
 
-只替换术语表已认定的异译（`term_variants.tsv` + 你显式给的 `--set 旧=新`），逐条写入 `changes.jsonl`（unit_id、原词、新词、次数）。默认 dry-run，先看清再 `--apply`。
+只替换术语表已认定的异译（`term_variants.txt` + 你显式给的 `--set 旧=新`），逐条写入 `changes.jsonl`（unit_id、原词、新词、次数）。默认 dry-run，先看清再 `--apply`。
 
 ### Step 5 核验（0 次请求）
 
@@ -197,7 +197,7 @@ python3 $SKILL/scripts/litpipe.py assemble --work /app/work --output /app/output
 - **跨位置一致**：标题、摘要、正文、图注、表注、结论使用同一译名——`check` 对所有 unit 一视同仁，图注不例外。
 - **不译项**：基因/蛋白/软件/标准号/单位符号保持原文；`in vitro`、`et al.` 等按学科惯例。
 - **改译必须留痕**：`lock --set old=new` 或改 `terms.agent.tsv` 后重锁；`changes.jsonl` 会记录"从哪个译名改到哪个"。
-- 核心词表（`resources/glossary_core.tsv`，108 条）是**建议**，不是权威；领域冲突时以原文语境为准并覆盖。
+- 核心词表（`resources/glossary_core.txt`，108 条）是**建议**，不是权威；领域冲突时以原文语境为准并覆盖。
 
 ## 8. 异常处置
 
@@ -261,8 +261,8 @@ python3 $SKILL/scripts/litpipe.py contract --case /input/case.json --work /app/w
 | `scripts/litpipe.py` | 唯一入口：prep/ocr/terms/lock/batch/ingest/check/fix/assemble/contract/selftest |
 | `scripts/extract.py` | 抽取、清洗、阅读顺序、分段、锚点 |
 | `scripts/checks.py` | 六类核验、指标计算、术语回填 |
-| `resources/glossary_core.tsv` | 108 条核心术语（带置信度，medium 需人工判断） |
-| `resources/term_variants.tsv` | 39 组常见异译，供回填与提示 |
+| `resources/glossary_core.txt` | 108 条核心术语（带置信度，medium 需人工判断） |
+| `resources/term_variants.txt` | 39 组常见异译，供回填与提示 |
 | `resources/style_guide.md` | 译法细则：编号、单位、公式、引用、缩写、语态 |
 | `resources/verify_rules.md` | 每个检查码的含义、级别、处置 |
 | `resources/output_contract.md` | 字段定义、别名映射、状态语义 |

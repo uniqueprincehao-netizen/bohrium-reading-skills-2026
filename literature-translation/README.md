@@ -15,14 +15,14 @@ scripts/
   extract.py                  PDF/DOCX/TXT/MD/HTML 抽取、阅读顺序、清洗、分段、锚点
   checks.py                   六类核验、指标、术语回填
 resources/
-  glossary_core.tsv           108 条核心术语（confidence=high/medium）
-  term_variants.tsv           39 组常见异译（回填与提示）
+  glossary_core.txt           108 条核心术语（confidence=high/medium）
+  term_variants.txt           39 组常见异译（回填与提示）
   style_guide.md              译法细则：数字单位、公式、编号、引用、否定与或然
   verify_rules.md             检查码、指标定义、判定边界、已知局限
   output_contract.md          result.json 字段、别名映射、状态语义
   workflow.md                 命令手册、预算演算、最小示例、排错
   example/                    自撰示例（输入 + 契约 + 示例输出，非正式案例答案）
-GITHUB_URL.txt                作品链接（需填写）
+GITHUB_URL.txt                作品公开链接
 ```
 
 ## 快速开始
