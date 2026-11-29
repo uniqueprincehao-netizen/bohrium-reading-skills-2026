@@ -34,6 +34,8 @@ def deliver(args):
     batches = sorted((args.work / "batches").glob("B[0-9]*.json"))
     if not (args.work / "meta.json").is_file():
         raise SystemExit("Run prepare before deliver.")
+    current_units = {u["unit_id"]: u["source"] for u in pipe.read_jsonl(args.work / "units.jsonl")}
+    case_id = pipe.jload(args.work / "meta.json")["case_id"]
     compact = {}
     if args.replies:
         for row in pipe.read_jsonl(args.replies):
@@ -50,6 +52,8 @@ def deliver(args):
         if not isinstance(draft, dict) or draft.get("batch_sha256") != checksum:
             raise SystemExit(f"{path.name}: missing draft or changed source batch")
         expected = {u["unit_id"]: u["source"] for u in master["units"]}
+        if master["case_id"] != case_id or any(current_units.get(uid) != source for uid, source in expected.items()):
+            raise SystemExit(f"{path.name}: 原文已经更新，请在新的工作目录 prepare 并核对草稿。")
         rows = draft.get("units", [])
         if len(rows) != len(expected) or {r["unit_id"] for r in rows} != set(expected):
             raise SystemExit(f"{path.name}: restore all original unit IDs")

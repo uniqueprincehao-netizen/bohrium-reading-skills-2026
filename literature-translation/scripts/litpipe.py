@@ -161,6 +161,8 @@ def parse_case(input_dir):
     if task_path.exists():
         task_text, _ = extract.read_text_file(task_path)
     task = _first(data, ["task", "instruction", "prompt", "query", "question"], "") or task_text
+    if task_text.strip() and task_text.strip() != str(task).strip():
+        task = f"{task}\n{task_text.strip()}"
     materials = (data.get("materials") or data.get("inputs") or data.get("files")
                  or data.get("documents") or data.get("attachments") or [])
 
@@ -170,7 +172,7 @@ def parse_case(input_dir):
         if isinstance(item, str):
             raw = item
         elif isinstance(item, dict):
-            raw = _first(item, ["path", "file", "filename", "name", "uri", "local_path"])
+            raw = _first(item, ["local_path", "path", "file", "filename", "uri", "name"])
         if raw:
             p = Path(raw)
             if not p.is_absolute():
@@ -274,6 +276,13 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
                              "note": "使用人工/OCR 转写文本替代原始抽取"})
         doc = extract.clean_pages(doc)
         units, stats = extract.build_units(doc, doc_id, max_chars=max_unit_chars)
+        image_pages = [pg["page"] for pg in doc["pages"]
+                       if any(b.get("image") for b in pg["blocks"])
+                       and not any(any(line.strip() for line in b.get("lines", [])) for b in pg["blocks"])]
+        if units and image_pages:
+            warnings.append({"kind": "image_only_pages", "path": str(path), "pages": image_pages,
+                             "note": f"{doc_id} 页面 {image_pages} 只有图像，需要查看原页或补充转写。"})
+            doc["text_layer"] = "partial"
         doc["doc_id"] = doc_id
         doc["stats"] = stats
         if not units:
@@ -1434,26 +1443,65 @@ def build_result(meta, units, trans, terms, issues, summary, output, args, final
 
     translated = sum(1 for u in in_scope if (trans.get(u["unit_id"]) or {}).get("translation"))
     errors = summary.get("issues_by_severity", {}).get("error", 0)
+    page_scope = (meta.get("scope") or {}).get("pages")
+    missing_content = any(
+        w.get("kind") in {"missing_material", "extract_failed", "unreadable_material"}
+        or (w.get("kind") == "image_only_pages" and
+            (not page_scope or any(page_scope[0] <= page <= page_scope[1] for page in w["pages"])))
+        for w in meta.get("warnings", [])
+    )
     if not units:
         status = "failed"
     elif translated == 0 and in_scope:
         status = "failed"
-    elif pending or errors or any(w.get("kind") in {"missing_material", "extract_failed", "unreadable_material"}
-                                  for w in meta.get("warnings", [])):
+    elif pending or errors or missing_content:
         status = "partial"
     else:
         status = "success"
     if args.get("force_status"):
         status = args["force_status"]
 
+    supplied = jload(args["fields"]) if args.get("fields") else {}
+    if not isinstance(supplied, dict):
+        raise SystemExit("--fields 需要包含契约字段的 JSON 对象")
     answers = []
-    if args.get("answers"):
-        data = jload(args["answers"], default=[])
+    answer_gaps = []
+    by_id = {u["unit_id"]: u for u in units}
+    case_answers = next((v for k, v in supplied.items() if
+                         ALIASES.get(re.sub(r"[^a-z0-9]", "", k.lower())) == "main_result.answers"
+                         and isinstance(v, list)), None)
+    if args.get("answers") or case_answers is not None:
+        data = jload(args["answers"], default=[]) if args.get("answers") else case_answers
         if isinstance(data, dict):
             data = data.get("answers") or data.get("items") or []
-        answers = data if isinstance(data, list) else []
+        for index, item in enumerate(data if isinstance(data, list) else [], start=1):
+            if not isinstance(item, dict) or not all(isinstance(item.get(k), str) and item[k].strip()
+                                                     for k in ("question", "answer")):
+                answer_gaps.append(f"第 {index} 项缺少问题或答案")
+                continue
+            ev = item.get("evidence") or {}
+            if not ev and item.get("confidence") == "low":
+                answers.append(item)
+                answer_gaps.append(f"第 {index} 项未提供原文证据，请复核材料边界")
+                continue
+            unit = by_id.get(ev.get("unit_id")) if isinstance(ev, dict) and isinstance(ev.get("unit_id"), str) else None
+            quote = ev.get("quote") if isinstance(ev, dict) else None
+            if (not unit or not isinstance(quote, str) or not quote.strip() or quote not in unit["source"]
+                    or (ev.get("anchor") and ev["anchor"] != unit["anchor"])):
+                answer_gaps.append(f"第 {index} 项的引文或定位与当前段落不符")
+                continue
+            answers.append(dict(item, evidence=dict(ev, anchor=unit["anchor"])))
+    contract = meta.get("output_contract")
+    answer_fields = [f for f in parse_contract(contract)
+                     if ALIASES.get(re.sub(r"[^a-z0-9]", "", f.lower())) == "main_result.answers"]
+    required_answers = contract.get("required", []) if isinstance(contract, dict) and "properties" in contract else answer_fields
+    if not answers and (args.get("answers") or any(f in required_answers for f in answer_fields)):
+        answer_gaps.append("本案例的问答尚无经过核对的答案")
+    if answer_gaps and status == "success":
+        status = "partial"
 
-    uncertainty = []
+    uncertainty = [{"what": "问答证据待核对", "why": reason, "action": "核对段号、原文引句和答案后再次交付"}
+                   for reason in answer_gaps]
     for u in units:
         rec = trans.get(u["unit_id"]) or {}
         if "⟦" in (rec.get("translation") or ""):
@@ -1572,15 +1620,14 @@ def build_result(meta, units, trans, terms, issues, summary, output, args, final
     result = {}
     contract = meta.get("output_contract")
     fields = parse_contract(contract) if contract is not None else []
-    supplied = jload(args["fields"]) if args.get("fields") else {}
-    if not isinstance(supplied, dict):
-        raise SystemExit("--fields 需要包含契约字段的 JSON 对象")
     gaps = []
     properties = contract.get("properties", {}) if isinstance(contract, dict) else {}
     for f in fields:
         key = re.sub(r"[^a-z0-9]", "", f.lower())
         path = ALIASES.get(key)
-        if f in supplied and path not in ("case_id", "status"):
+        if path == "main_result.answers" and isinstance(supplied.get(f), list):
+            value = answers
+        elif f in supplied and path not in ("case_id", "status"):
             value = supplied[f]
         else:
             value = _get_path(canon, path) if path else canon.get(f)
@@ -1906,7 +1953,7 @@ def _range(text):
     if text.strip().isdigit():
         v = int(text.strip())
         return (v, v)
-    return None
+    raise SystemExit(f"无法解析范围 {text!r}，请使用整数或 3-6 这样的区间")
 
 
 if __name__ == "__main__":
