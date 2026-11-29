@@ -7,7 +7,9 @@ description: 从多篇科研文献提取有原文证据的实体与关系，区�
 
 ## 核对本次材料
 
-读取任务说明及 `case.json` 的交付字段。运行 `python3 /skills/weekly-skill/scripts/kg.py inspect`。打开 `/app/work/corpus.json`，以其中的 files、sources 和 uncertainties 对照案例清单。JSON 和 JATS XML 可以混用；核对每篇的标识、DOI、正文段数及首末段。同一论文的两个格式只算一个来源。收录不足两篇时先定位缺少或无法读取的文件，保留可用来源并如实说明跨篇分析的范围。遇到只提供 PDF 的论文，使用环境中的文本抽取或 OCR 工具恢复原文与页码，整理成带 source_id 和 paragraphs 的材料后重新 inspect。
+读取任务说明及 `case.json` 的交付字段。运行 `python3 /skills/weekly-skill/scripts/kg.py start`。打开 `/app/work/corpus.json`，以其中的 files、sources 和 uncertainties 对照案例清单。JSON 和 JATS XML 可以混用；核对每篇的标识、DOI、正文段数及首末段。同一论文的两个格式只算一个来源。收录不足两篇时先定位缺少或无法读取的文件，保留可用来源并如实说明跨篇分析的范围。遇到只提供 PDF 的论文，使用环境中的文本抽取或 OCR 工具恢复原文与页码，整理成带 source_id 和 paragraphs 的材料后重新 inspect。
+
+start 会先保存本案例的部分结果，并生成 `/app/work/passages.jsonl`。每一行包含 source_id、paragraph_id、章节、来源文件与原文。按研究问题查找相关段落，分别阅读两篇文章中命中的上下文，再选择连续短引。检查 corpus.json 的来源清单以核对同篇多种格式。若执行中断，result.json 会标明已完成的阶段。
 
 ## 把抽取绑定到原文
 

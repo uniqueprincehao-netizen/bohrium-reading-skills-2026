@@ -17,6 +17,10 @@ description: 将科研论文或指定章节译成可回查的逐段双语稿，�
 
 逐批打开工作目录下 `drafts/B*.json`。在每个 unit 的 `translation` 填译文，可加 `notes`。保留原文、段号和批次指纹；它们使载入译文时能够核对来源。用上下文解歧，逐段检查主语、比较方向、置信区间、否定词、公式与文献编号。遇到 cannot exclude，译文须表达“不能排除”；作者保留的不确定性也要保留。术语冲突先查首现定义，再用同一译法覆盖全文。术语质量规则见 `resources/style_guide.md`。
 
+## 长文分批交付
+
+长文可在工作目录另存一份累计 replies.jsonl，每行写一个 JSON 对象，填写 batch_sha256、unit_id、translation，可加 notes。从当前批次草稿复制指纹与段号。运行 `packet.py deliver --replies /app/work/replies.jsonl` 即可生成目前已译部分；下一批续写同一文件后再次运行。指纹或段号过期时，先回查原文，更新对应条目。重复段号会中止本轮发布。清空草稿译文并移除对应 replies 条目后，该段重新计为待译。
+
 ## 生成并复核交付物
 
 运行 `python3 /skills/weekly-skill/scripts/packet.py deliver`。查看输出目录的 `result.json`、`bilingual.md`、`qa_report.md`，在草稿中修订有问题的段落后重新运行 deliver。逐条核对缺段、引文、数字及单位；数值都出现的段落，也要核对每个数值归属的组别。保留页码或段落锚点，未译内容和材料缺口在结果中说明。

@@ -532,9 +532,12 @@ def command_build(args: argparse.Namespace) -> int:
             if not lid or lid in entities:
                 errors.append({"code": "local_id_invalid", "owner": lid or sid, "message": "local_id is empty or duplicated."})
                 continue
+            error_count = len(errors)
             if ent.get("type") not in ENTITY_TYPES:
                 errors.append({"code": "entity_type_invalid", "owner": lid, "message": str(ent.get("type"))})
             ev = validate_evidence(ent.get("evidence"), index, lid, errors, sid)
+            if not ev or len(errors) != error_count:
+                continue
             clean = dict(ent, source_id=sid, evidence=ev)
             entities[lid] = clean
         for ri, rel in enumerate(doc.get("relations", [])):
@@ -1109,6 +1112,30 @@ def command_verify(args: argparse.Namespace) -> int:
     return 2 if errors else 0
 
 
+def command_start(args: argparse.Namespace) -> int:
+    """Inventory the papers and leave a case-specific checkpoint before extraction."""
+    command_inspect(args)
+    work, out = Path(args.work), Path(args.out)
+    corpus = load_json(work / "corpus.json")
+    passages = work / "passages.jsonl"
+    with passages.open("w", encoding="utf-8") as stream:
+        for source in corpus["sources"]:
+            for paragraph in source["paragraphs"]:
+                row = dict(paragraph, source_id=source["source_id"], source_file=source["path"])
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+    target = out / "result.json"
+    if target.exists() and load_json(target).get("case_id") == corpus["case_id"]:
+        return 0
+    case = load_json(Path(args.input) / "case.json", {})
+    result = {k: empty_for_schema(v) for k, v in contract_fields(case.get("output_contract", {})).items()}
+    sources = [{k: v for k, v in source.items() if k != "paragraphs"} for source in corpus["sources"]]
+    result.update(case_id=corpus["case_id"], status="partial", sources=sources,
+                  evidence=[], change_records=[], uncertainties=corpus["uncertainties"] + [
+                      {"stage": "extraction", "message": "Corpus indexed; entity, relation and query results are pending."}])
+    dump_json(target, result)
+    return 0
+
+
 def command_all(args: argparse.Namespace) -> int:
     rc = command_build(args)
     command_query(args)
@@ -1121,7 +1148,7 @@ def command_all(args: argparse.Namespace) -> int:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("inspect", "build", "query", "render", "result", "verify", "all"):
+    for name in ("start", "inspect", "build", "query", "render", "result", "verify", "all"):
         sp = sub.add_parser(name)
         sp.add_argument("--input", default="/input")
         sp.add_argument("--work", default="/app/work")
