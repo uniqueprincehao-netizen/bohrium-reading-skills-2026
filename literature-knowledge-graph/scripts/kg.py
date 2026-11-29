@@ -304,31 +304,83 @@ def command_inspect(args: argparse.Namespace) -> int:
     work.mkdir(parents=True, exist_ok=True)
     case = load_json(input_dir / "case.json", {})
     manifest = manifest_sources(input_dir)
-    paths = []
-    for name in ("primary-material.json", "secondary-material.json"):
-        if (input_dir / name).exists():
-            paths.append(input_dir / name)
-    if not paths:
-        paths = sorted(p for p in input_dir.glob("*material*.json") if p.name != "material.json")
-    if not paths:
-        paths = sorted(input_dir.glob("*.xml"))
-    sources = []
+    paths = {}
+    inventory = []
     uncertainties = list(case.get("uncertainties", [])) if isinstance(case.get("uncertainties"), list) else []
-    for i, path in enumerate(paths):
-        sources.append(source_from_xml(path, i, case, manifest) if path.suffix.lower() == ".xml" else source_from_json(path, i, case, manifest))
-    # Aggregated fallback: material.json may hold both papers' paragraph containers.
-    if len(sources) < 2 and (input_dir / "material.json").exists():
-        have = {s["source_id"] for s in sources}
-        containers: List[Tuple[Dict[str, Any], List[Any]]] = []
-        find_paragraph_containers(load_json(input_dir / "material.json"), containers)
-        for raw, items in containers:
-            sid = str(raw.get("source_id") or raw.get("id") or "")
-            if sid in have or not items:
+    for sid, entry in manifest.items():
+        rel = entry.get("path")
+        if not isinstance(rel, str):
+            continue
+        path = input_dir / rel
+        if not path.resolve().is_relative_to(input_dir.resolve()):
+            continue
+        if not path.is_file():
+            inventory.append({"path": rel, "source_id": sid, "status": "missing"})
+        elif path.suffix.lower() in (".xml", ".json") and path.name != "material.json":
+            paths[path] = sid
+    for pattern in ("primary-material.json", "secondary-material.json", "*material*.json", "*.xml"):
+        for path in sorted(input_dir.glob(pattern)):
+            if path.name != "material.json":
+                paths.setdefault(path, None)
+
+    sources = []
+    def add_source(source, rel):
+        source["path"] = rel
+        doi = norm_ws(source.get("doi")).lower().removeprefix("https://doi.org/").removeprefix("doi:").strip()
+        for idx, other in enumerate(sources):
+            other_doi = norm_ws(other.get("doi")).lower().removeprefix("https://doi.org/").removeprefix("doi:").strip()
+            same_id = source["source_id"] == other["source_id"]
+            if same_id and doi and other_doi and doi != other_doi:
+                uncertainties.append({"path": rel, "status": "source_id_conflict", "source_id": source["source_id"]})
+                occupied = {s["source_id"] for s in sources}
+                candidate = source["source_id"]
+                suffix = 2
+                while candidate in occupied:
+                    candidate = f'{source["source_id"]}-{suffix}'
+                    suffix += 1
+                source["source_id"] = candidate
+                same_id = False
+            if same_id or (doi and doi == other_doi):
+                if not other["paragraphs"] and source["paragraphs"]:
+                    source["source_id"] = other["source_id"]
+                    sources[idx] = source
+                inventory.append({"path": rel, "source_id": other["source_id"], "status": "alternate_format"})
+                return
+        sources.append(source)
+        inventory.append({"path": rel, "source_id": source["source_id"], "status": "read"})
+
+    for ordinal, (path, sid) in enumerate(paths.items()):
+        rel = path.relative_to(input_dir).as_posix()
+        # Root metadata describes the primary paper only. Bind manifest data by file.
+        primary = path.name == "primary-material.json" or (ordinal == 0 and path.name != "secondary-material.json")
+        context = case if primary else {}
+        try:
+            file_meta = manifest.get(sid, {})
+            fallback_id = "paper-a" if ordinal == 0 else "paper-b" if ordinal == 1 else f"paper-{ordinal+1}"
+            local_manifest = {fallback_id: file_meta}
+            if path.suffix.lower() == ".xml":
+                source = source_from_xml(path, ordinal, context, local_manifest)
+            else:
+                source = source_from_json(path, ordinal, context, {**local_manifest, **({sid: file_meta} if sid else {})})
+            if sid:
+                source["source_id"] = sid
+            add_source(source, rel)
+        except (ET.ParseError, UnicodeError, ValueError, TypeError, AttributeError) as exc:
+            issue = {"path": rel, "status": "unparsed", "message": str(exc)}
+            inventory.append(issue)
+            uncertainties.append(issue)
+    aggregate = input_dir / "material.json"
+    if aggregate.is_file():
+        containers = []
+        try:
+            find_paragraph_containers(load_json(aggregate), containers)
+        except (UnicodeError, ValueError) as exc:
+            uncertainties.append({"path": aggregate.name, "status": "unparsed", "message": str(exc)})
+        for idx, (raw, items) in enumerate(containers):
+            if sources and not (raw.get("source_id") or raw.get("id") or raw.get("doi")) and paths:
+                uncertainties.append({"path": aggregate.name, "status": "unresolved_identity"})
                 continue
-            sources.append(source_from_container(input_dir / "material.json", len(sources), case, manifest, raw, items))
-            have.add(sid)
-        if len(sources) > len(paths):
-            uncertainties.append({"path": "material.json", "status": "aggregate_index_split", "message": "Both papers were recovered from the aggregate paragraph index; each keeps its own source_id."})
+            add_source(source_from_container(aggregate, idx, case, manifest, raw, items), aggregate.name)
     for source in sources:
         if not source["paragraphs"]:
             uncertainties.append({"source_id": source["source_id"], "status": "unparsed", "message": "No body paragraphs could be extracted from the actual material."})
@@ -339,7 +391,9 @@ def command_inspect(args: argparse.Namespace) -> int:
         uncertainties.append({"path": pdf.name, "status": "pdf_not_parsed_by_stdlib", "message": "Use the runtime PDF text/OCR tool and supply actual extracted paragraphs; do not invent page numbers."})
     if len(sources) < 2:
         uncertainties.append({"status": "material_missing", "message": "Fewer than two independent papers were found; cross-paper alignment is partial or impossible."})
-    corpus = {"schema_version": "literature-corpus/1.0", "case_id": case.get("case_id"), "sources": sources, "uncertainties": uncertainties, "created_at": now()}
+    usable = sum(bool(s["paragraphs"]) for s in sources)
+    status = "inspected" if usable >= 2 else "partial"
+    corpus = {"status": status, "files": inventory, "schema_version": "literature-corpus/1.0", "case_id": case.get("case_id"), "sources": sources, "uncertainties": uncertainties, "created_at": now()}
     dump_json(work / "corpus.json", corpus)
     template = {"documents": [{"source_id": s["source_id"], "entities": [], "relations": []} for s in sources], "uncertainties": uncertainties}
     dump_json(work / "extraction_template.json", template)
@@ -349,7 +403,7 @@ def command_inspect(args: argparse.Namespace) -> int:
         {"query_id": "q2", "query_type": "compare_sources", "question": "Replace with a cross-paper question", "target": "ENTITY_NAME"},
         {"query_id": "q3", "query_type": "unresolved", "question": "Replace with a boundary question", "target": "ENTITY_NAME", "conditions": "UNREPORTED_CONDITION"},
     ]})
-    print(json.dumps({"status": "inspected", "case_id": case.get("case_id"), "sources": [{"source_id": s["source_id"], "paragraphs": len(s["paragraphs"]), "doi": s["doi"]} for s in sources], "uncertainties": len(uncertainties), "corpus": str(work / 'corpus.json')}, ensure_ascii=False, indent=2))
+    print(json.dumps({"status": status, "files": inventory, "case_id": case.get("case_id"), "sources": [{"source_id": s["source_id"], "paragraphs": len(s["paragraphs"]), "doi": s["doi"]} for s in sources], "uncertainties": len(uncertainties), "corpus": str(work / 'corpus.json')}, ensure_ascii=False, indent=2))
     return 0
 
 
