@@ -236,6 +236,19 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
     jdump(output / "result.json", early)
     log_event(work, "prep.start", case_id=info["case_id"], materials=len(info["materials"]))
 
+    overrides = {}
+    entries = [text_override] if isinstance(text_override, (str, Path)) else text_override or []
+    for entry in entries:
+        match = re.fullmatch(r"(D[1-9][0-9]*)=(.+)", str(entry))
+        if match:
+            doc_id, filename = match.groups()
+        elif len(info["materials"]) == 1:
+            doc_id, filename = "D1", str(entry)
+        else:
+            raise SystemExit("多份材料请使用 --text-override D2=转写文件")
+        if int(doc_id[1:]) > len(info["materials"]) or doc_id in overrides or not Path(filename).is_file():
+            raise SystemExit(f"无效的材料或转写路径：{entry}")
+        overrides[doc_id] = Path(filename)
     docs, all_units = [], []
     warnings = []
     for i, path in enumerate(info["materials"], start=1):
@@ -249,40 +262,45 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
         except Exception as exc:  # noqa: BLE001
             warnings.append({"kind": "extract_failed", "path": str(path), "note": str(exc)})
             continue
-        if text_override and len(info["materials"]) == 1:
-            doc = extract.extract_txt(text_override)
+        if doc_id in overrides:
+            doc = extract.extract_txt(overrides[doc_id])
             doc.update({"path": str(path), "kind": path.suffix.lstrip("."),
                         "sha256": extract.sha256_file(path), "bytes": path.stat().st_size})
             doc["backend"] = "text-override"
             total = sum(len(l) for pg in doc["pages"] for b in pg["blocks"] for l in b["lines"])
             doc["text_layer"] = "ok" if total > 300 else "partial"
             doc["chars"] = total
-            warnings.append({"kind": "text_override", "path": str(text_override),
+            warnings.append({"kind": "text_override", "path": str(overrides[doc_id]),
                              "note": "使用人工/OCR 转写文本替代原始抽取"})
         doc = extract.clean_pages(doc)
         units, stats = extract.build_units(doc, doc_id, max_chars=max_unit_chars)
         doc["doc_id"] = doc_id
         doc["stats"] = stats
+        if not units:
+            warnings.append({"kind": "unreadable_material", "path": str(path),
+                             "note": f"{doc_id} 没有可读段落，请核对原件并提供带页码的转写。"})
         doc["unit_count"] = len(units)
         doc["image_count"] = sum(pg.get("image_count", 0) for pg in doc["pages"])
         docs.append(doc)
         all_units.extend(units)
 
+    task_text = info["task"] or ""
+    target_language = "en" if re.search(
+        r"(?:译成|译为|翻译为|输出)(?:英文|英语)|中译英|(?:into|to|in)\s+English", task_text, re.I
+    ) else "zh"
+
     for idx, u in enumerate(all_units, start=1):
         u["unit_id"] = f"U{idx:04d}"
+        u["target_language"] = target_language
         if u.get("kind") == "reference":
             u["passthrough"] = True
             u["passthrough_reason"] = "参考文献条目按原文保留（编号与作者年份不动）"
-        elif u.get("lang") == "zh":
+        elif u.get("lang") == "zh" and target_language == "zh":
             u["passthrough"] = True
             u["passthrough_reason"] = "原文已是中文，保留原文"
 
-    src_lang = Counter(u.get("lang") for u in all_units if u.get("words", 0) >= 3).most_common(1)
+    src_lang = Counter(u["lang"] for u in all_units if u.get("lang") in ("en", "zh", "mixed")).most_common(1)
     source_language = src_lang[0][0] if src_lang else "unknown"
-    target_language = "zh"
-    task_text = info["task"] or ""
-    if re.search(r"(?:译成|翻译成|译为|输出)(?:英文|英语)|into\s+English", task_text, re.I):
-        target_language = "en"
     scope_hint = None
     m = re.search(r"(?:第\s*([0-9一二三四五六七八九十]+)\s*[节章])|(?:Section\s+(\d+(?:\.\d+)*))", task_text)
     if m:
@@ -669,7 +687,7 @@ def cmd_lock(work="/app/work", output="/app/output", glossary=None, accept_seeds
                            "first_unit": base.get("first_unit", ""),
                            "note": (row.get("note") or "").strip()})
 
-    if accept_seeds or accept_all_seeds:
+    if (accept_seeds or accept_all_seeds) and jload(work / "meta.json")["language"]["target"] == "zh":
         confirmed = {_norm_term_key(t["source"]) for t in locked}
         for c in cands:
             if not c.get("seed_target") or _norm_term_key(c["source"]) in confirmed:
@@ -1420,7 +1438,7 @@ def build_result(meta, units, trans, terms, issues, summary, output, args, final
         status = "failed"
     elif translated == 0 and in_scope:
         status = "failed"
-    elif pending or errors or any(w.get("kind") in {"missing_material", "extract_failed"}
+    elif pending or errors or any(w.get("kind") in {"missing_material", "extract_failed", "unreadable_material"}
                                   for w in meta.get("warnings", [])):
         status = "partial"
     else:
@@ -1766,7 +1784,7 @@ def main(argv=None):
     p.add_argument("--input", default="/input")
     common(p, True)
     p.add_argument("--max-unit-chars", type=int, default=1200)
-    p.add_argument("--text-override", default=None)
+    p.add_argument("--text-override", action="append", help="单文档转写路径，或可重复的 D2=转写路径")
     p.add_argument("--quiet", action="store_true")
 
     p = sub.add_parser("ocr", help="扫描件逐页渲染与 OCR")

@@ -15,7 +15,7 @@ def digest(batch):
 def prepare(args):
     if (args.work / "meta.json").exists():
         raise SystemExit("Use a fresh work directory for a new case; use deliver to resume.")
-    pipe.cmd_prep(args.input, args.work, args.output)
+    pipe.cmd_prep(args.input, args.work, args.output, text_override=args.text_override)
     if not pipe.read_jsonl(args.work / "units.jsonl"):
         raise SystemExit("No readable units. Inspect result.json and use the OCR workflow.")
     pipe.cmd_terms(args.work)
@@ -87,6 +87,7 @@ def main():
     parser.add_argument("--input", default="/input", type=Path)
     parser.add_argument("--work", default=Path("/app/work"), type=Path)
     parser.add_argument("--output", default=Path("/app/output"), type=Path)
+    parser.add_argument("--text-override", action="append", help="OCR text, e.g. D2=page-text.md")
     parser.add_argument("--glossary", type=Path)
     parser.add_argument("--answers", type=Path)
     parser.add_argument("--fields", type=Path, help="JSON object of case-specific result fields")

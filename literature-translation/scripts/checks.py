@@ -300,7 +300,9 @@ def run(units, translations, terms, variants=None, options=None):
                         "统一为锁定译名（可用 fix --apply 批量回填并留痕）。"))
 
         # 5) 否定与限定、模糊限制
-        s_neg, t_neg = _count(NEG_EN, src), _count(NEG_ZH, tgt)
+        to_english = u.get("target_language") == "en"
+        src_neg, tgt_neg = (NEG_ZH, NEG_EN) if to_english else (NEG_EN, NEG_ZH)
+        s_neg, t_neg = _count(src_neg, src), _count(tgt_neg, tgt)
         if s_neg and not t_neg:
             neg_units += 1
             neg_bad += 1
@@ -316,7 +318,7 @@ def run(units, translations, terms, variants=None, options=None):
         elif s_neg:
             neg_units += 1
 
-        if _count(HEDGE_EN, src) and not _count(HEDGE_ZH, tgt):
+        if not to_english and _count(HEDGE_EN, src) and not _count(HEDGE_ZH, tgt):
             bad = OVERCLAIM_ZH.findall(tgt)
             if bad:
                 issues.append(_issue(uid, anchor, "HEDGE_OVERCLAIM", "warn",
@@ -334,7 +336,10 @@ def run(units, translations, terms, variants=None, options=None):
         symbol_ratio = symbols / max(1, len(src))
         length_comparable = (kind not in ("heading", "caption", "formula", "table", "table_like")
                              and symbol_ratio < 0.08)
-        if length_comparable and en_words >= 12 and zh_chars:
+        if to_english and kind == "body" and CJK_RE.search(src) and not re.search(r"[A-Za-z]{2,}", tgt):
+            issues.append(_issue(uid, anchor, "UNTRANSLATED", "error", "英文译文缺少英文词。",
+                                 src[:160], tgt[:160], "补译该段。"))
+        elif not to_english and length_comparable and en_words >= 12 and zh_chars:
             ratio = zh_chars / en_words
             if ratio < 0.85:
                 issues.append(_issue(uid, anchor, "LEN_SHORT", "warn",
@@ -344,7 +349,7 @@ def run(units, translations, terms, variants=None, options=None):
                 issues.append(_issue(uid, anchor, "LEN_LONG", "warn",
                                      f"译文偏长（比值 {ratio:.2f}），可能存在解释性扩写。",
                                      src[:160], tgt[:200], "删去原文没有的判断与修饰。"))
-        elif length_comparable and en_words >= 8 and zh_chars < max(4, 0.15 * en_words):
+        elif not to_english and length_comparable and en_words >= 8 and zh_chars < max(4, 0.15 * en_words):
             issues.append(_issue(uid, anchor, "UNTRANSLATED", "error",
                                  "该段几乎未翻译。", src[:160], tgt[:80], "补译。"))
 
