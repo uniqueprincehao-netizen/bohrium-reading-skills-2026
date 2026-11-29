@@ -27,6 +27,35 @@ def digest(text):
     return hashlib.sha256(text.encode("utf8")).hexdigest()
 
 
+def pdf_pages(path):
+    errors = []
+    pages = []
+    try:
+        result = subprocess.run(["pdftotext", "-enc", "UTF-8", str(path), "-"],
+                                check=True, capture_output=True, timeout=90)
+        pages = result.stdout.decode("utf8").split("\f")
+        if pages and not pages[-1].strip():
+            pages.pop()
+        if any(page.strip() for page in pages):
+            return pages
+    except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+        errors.append(str(exc))
+    try:
+        import pymupdf
+        with pymupdf.open(path) as doc:
+            return [page.get_text("text", sort=True) for page in doc]
+    except Exception as exc:
+        errors.append(str(exc))
+    try:
+        from pypdf import PdfReader
+        return [page.extract_text() or "" for page in PdfReader(path).pages]
+    except Exception as exc:
+        errors.append(str(exc))
+    if pages:
+        return pages
+    raise ValueError("Cannot read PDF: " + " | ".join(errors))
+
+
 def paragraphs(path):
     path = Path(path)
     ext = path.suffix.lower()
@@ -60,12 +89,14 @@ def paragraphs(path):
         yield from walk(read(path), "")
     else:
         if ext == ".pdf":
-            raw = subprocess.run(["pdftotext", "-enc", "UTF-8", str(path), "-"], check=True, capture_output=True, timeout=90).stdout.decode("utf8")
+            pages = pdf_pages(path)
         elif ext in (".md", ".txt"):
-            raw = path.read_text(encoding="utf-8-sig")
+            pages = path.read_text(encoding="utf-8-sig").split("\f")
         else:
             raise ValueError(f"Unsupported format: {ext}")
-        for page, text in enumerate(raw.split("\f"), 1):
+        for page, text in enumerate(pages, 1):
+            if ext == ".pdf" and not text.strip():
+                yield f"p{page}", ""
             for i, block in enumerate(re.split(r"\n\s*\n", text.strip()), 1):
                 if block.strip():
                     yield (f"p{page} ¶{i}" if ext == ".pdf" else f"¶{i}"), block.strip()

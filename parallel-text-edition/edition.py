@@ -6,12 +6,37 @@ from pathlib import Path
 from source import contract, digest, paragraphs, read, save
 
 
+def find_materials(input_dir, case):
+    supported = {".pdf", ".docx", ".xml", ".json", ".md", ".txt"}
+    declared = case.get("materials") or case.get("documents") or case.get("files") or []
+    if not isinstance(declared, list):
+        declared = [declared]
+    names = []
+    for entry in declared:
+        name = entry if isinstance(entry, str) else entry.get("path") if isinstance(entry, dict) else None
+        if isinstance(name, str) and Path(name).suffix.lower() in supported:
+            names.append(name)
+    if names:
+        return names
+    return [str(f.relative_to(input_dir)) for f in sorted(input_dir.rglob("*"))
+            if f.is_file() and f.suffix.lower() in supported
+            and f.name.lower() not in {"case.json", "task.md", "readme.md", "corpus-manifest.json"}]
+
+
 def index(args, case):
     items, gaps = [], []
-    for name in dict.fromkeys(args.paper):
+    names = args.paper or find_materials(args.input, case)
+    if not names:
+        gaps.append("No paper was found in the case or input directory")
+    for name in dict.fromkeys(names):
         path = args.input / name
         try:
-            rows = [(loc, text) for loc, text in paragraphs(path) if text.strip()]
+            rows = []
+            for loc, text in paragraphs(path):
+                if text.strip():
+                    rows.append((loc, text))
+                elif path.suffix.lower() == ".pdf":
+                    gaps.append(f"{name} {loc}: no text layer; check the page image and OCR as needed")
             if not rows:
                 gaps.append(f"{name}: no readable paragraphs; obtain page-aligned text or OCR")
             for n, (loc, text) in enumerate(rows):
@@ -89,7 +114,5 @@ if __name__ == "__main__":
     a = p.parse_args()
     c = read(a.input / "case.json")
     if a.action == "index":
-        if not a.paper:
-            p.error("Select one or more actual documents with --paper")
         index(a, c)
     publish(a, c)
