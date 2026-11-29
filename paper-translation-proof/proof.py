@@ -1,4 +1,5 @@
 """Create an aligned bilingual edition from actual source passages and agent translations."""
+from contract import project
 import argparse
 from collections import Counter
 import hashlib
@@ -22,6 +23,20 @@ def tokens(pattern, text):
     return Counter(re.findall(pattern, text, re.I))
 
 
+def group_values(text):
+    # Limit bindings to an explicit group label and the following measurement.
+    labels = list(re.finditer(r"(?i)\b(?:group|arm|cohort)\s+([A-Z0-9]+)\b|([A-Za-z0-9]+)\s*[组組]", text))
+    values = {}
+    for i, label in enumerate(labels):
+        end = labels[i+1].start() if i+1 < len(labels) else len(text)
+        clause = re.split(r"[;；。]", text[label.end():end], maxsplit=1)[0]
+        numbers = re.findall(r"[+−-]?\d+(?:\.\d+)?", clause)
+        if numbers:
+            key = (label[1] or label[2]).casefold()
+            values.setdefault(key, Counter()).update(n.replace("−", "-") for n in numbers)
+    return values
+
+
 def check(original, translated, terms):
     if not translated.strip():
         return ["missing_translation"]
@@ -31,6 +46,9 @@ def check(original, translated, terms):
     for name, regex in checks.items():
         if tokens(regex, original.replace("−", "-")) != tokens(regex, translated.replace("−", "-")):
             errors.append(name)
+    original_groups = group_values(original)
+    if len(original_groups) > 1 and original_groups != group_values(translated):
+        errors.append("review group-to-value assignment")
     for a, b in terms.items():
         if re.search(r"(?<!\w)" + re.escape(a) + r"(?!\w)", original, re.I) and b not in translated:
             errors.append("term: " + a)
@@ -48,6 +66,11 @@ def run(case, segments, draft, out):
     for s in segments:
         key = s["id"]
         entry = targets.get(key, {})
+        if isinstance(entry, str):
+            entry = {"text": entry}
+        if not isinstance(entry, dict) or not isinstance(entry.get("text", ""), str):
+            issues.append({"id": key, "reason": "invalid draft entry"})
+            entry = {}
         translated = entry.get("text", "")
         fingerprint = hashlib.sha256(s["source"].encode()).hexdigest()
         flags = check(s["source"], translated, terms)
@@ -69,21 +92,18 @@ def run(case, segments, draft, out):
               "terms": terms, "evidence": [{"id": s["id"], "document": s["document"], "location": s["location"]} for s in segments],
               "sources": sorted({s["document"] for s in segments}), "uncertainty": issues,
               "change_records": draft.get("change_records", []), "figure_comparisons": draft.get("figure_comparisons", [])}
-    spec = case.get("output_contract", {})
-    fields = spec.get("properties", spec.get("fields", spec.get("required", spec))) if isinstance(spec, dict) else spec
-    for field in fields or []:
-        name = field.get("name") or field.get("field") if isinstance(field, dict) else field
-        if name and name not in result and name != "status":
-            result[name] = draft.get("fields", {}).get(name)
-            if result[name] is None:
-                issues.append({"field": name, "reason": "unresolved contract field"})
     result["status"] = "partial" if issues else "success"
+    result = project(case.get("output_contract", {}), result, draft.get("fields", {}), issues)
+    status = "partial" if issues else "success"
+    if "status" in result:
+        result["status"] = status
+    write(out / "validation.json", {"status": status, "issues": issues})
     write(out / "result.json", result)
     md = ["# 双语对照", ""]
     for row in rows:
         md += [f"## {row['document']} · {row['location']}", "", row["source"], "", row["translation"] or "〔待译〕", ""]
     (out / "bilingual.md").write_text("\n".join(md), encoding="utf8")
-    print(result["status"], len(rows), "segments,", len(issues), "review items")
+    print(status, len(rows), "segments,", len(issues), "review items")
 
 
 if __name__ == "__main__":

@@ -24,3 +24,6 @@ Agent 阅读每段及其前后文，分批维护 work/draft.json。translations 
 ## 可运行的最小示例
 
 在本目录执行 `python3 collect.py example/paper.txt --output work/segments.json`，再用 `python3 proof.py --case example/case.json --segments work/segments.json --draft example/draft.json --out out`。示例为自撰句子，输出含原译对照、原文行号和参数。把译文中的 7 改成 9 再跑，review 应包含 numbers。案例运行使用案例自身的材料与参数。
+## 交付校验
+
+程序优先使用 jsonschema；未安装时使用标准库核对常见字段规则，高级规则列入待核项。对正式输出执行案例契约校验，含必填字段、类型及嵌套字段。请检查 output/validation.json 的状态和每项字段路径。草稿的 fields 字典用于填写案例特有字段。根据明确组名复查对应数值；无显式标签或多重语义关系仍须对照原文。每段草稿可用纯字符串或含 text 的对象。

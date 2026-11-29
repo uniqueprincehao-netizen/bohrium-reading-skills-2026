@@ -1,6 +1,6 @@
 """Index authored paragraphs from text/TeX or page-level text from a PDF."""
 import argparse
-import json
+from collections import Counter
 import re
 import subprocess
 from pathlib import Path
@@ -41,7 +41,10 @@ if __name__ == "__main__":
     p.add_argument("--output", type=Path, default=Path("/app/work/segments.json"))
     a = p.parse_args()
     segments = []
-    for path in a.papers:
+    paths = list(dict.fromkeys(path.resolve() for path in a.papers))
+    counts = Counter(path.name for path in paths)
+    for path in paths:
+        source_key = path.as_posix() if counts[path.name] > 1 else path.name
         for location, source in blocks(path):
-            segments.append({"id": f"{path.name}@{location}", "document": str(path), "location": location, "source": source})
+            segments.append({"id": f"{source_key}@{location}", "document": str(path), "location": location, "source": source})
     write(a.output, segments)
