@@ -31,7 +31,7 @@ python3 $S/scripts/kg.py verify --input /input --work /app/work --out /app/outpu
 运行自测：
 
 ```bash
-python3 /app/submission/scripts/self_test.py
+python3 /skills/weekly-skill/scripts/self_test.py
 ```
 
 也可手动从示例开始：

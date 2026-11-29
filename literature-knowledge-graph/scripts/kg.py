@@ -67,7 +67,8 @@ def dump_json(path: Path, value: Any) -> None:
 
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(text)
 
 
 def norm_ws(value: Any) -> str:
@@ -275,7 +276,7 @@ def source_from_xml(path: Path, ordinal: int, case: Dict[str, Any], manifest: Di
         text = norm_ws("".join(node.itertext()))
         if not text:
             continue
-        pid = node.attrib.get("id")
+        pid = node.get("id") or node.get("{http://www.w3.org/XML/1998/namespace}id")
         section = "not reported"
         parent = parent_map.get(node)
         while parent is not None:
@@ -283,7 +284,7 @@ def source_from_xml(path: Path, ordinal: int, case: Dict[str, Any], manifest: Di
                 title = parent.find("title")
                 if title is not None:
                     section = norm_ws("".join(title.itertext()))
-                break
+                    break
             parent = parent_map.get(parent)
         paragraphs.append({"paragraph_id": str(pid or f"generated-p{i+1:04d}"), "section": section, "text": text, **({"generated_locator": True} if not pid else {})})
     return {

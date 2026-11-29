@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import sys
 import time
 from collections import Counter
@@ -71,7 +72,7 @@ def read_jsonl(path):
     if not p.exists():
         return []
     out = []
-    with open(p, "r", encoding="utf-8") as f:
+    with open(p, "r", encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
             if line:
@@ -869,7 +870,7 @@ def cmd_ingest(work="/app/work", batch=None, result=None):
 
     raw = Path(result)
     if raw.suffix.lower() == ".jsonl":
-        payload = [json.loads(l) for l in raw.read_text(encoding="utf-8").splitlines() if l.strip()]
+        payload = [json.loads(l) for l in raw.read_text(encoding="utf-8-sig").splitlines() if l.strip()]
     else:
         payload = jload(raw, default=None)
     if isinstance(payload, dict) and payload.get("batch_id", batch_data.get("batch_id")) != batch_data.get("batch_id"):
@@ -1607,9 +1608,17 @@ However, the 0.62 sample deviated from the trend by 12.7%, and we cannot exclude
 
 
 def cmd_selftest(tmp=None):
-    tmp = Path(tmp or (Path(__file__).resolve().parent.parent / ".selftest"))
-    if tmp.exists():
-        shutil.rmtree(tmp)
+    if tmp is None:
+        with tempfile.TemporaryDirectory(prefix="litpipe-test-") as directory:
+            return _run_selftest(Path(directory))
+    tmp = Path(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
+    if any(tmp.iterdir()):
+        tmp = Path(tempfile.mkdtemp(prefix="litpipe-test-", dir=tmp))
+    return _run_selftest(tmp)
+
+
+def _run_selftest(tmp):
     (tmp / "input").mkdir(parents=True)
     (tmp / "work").mkdir()
     (tmp / "output").mkdir()
@@ -1679,8 +1688,6 @@ def cmd_selftest(tmp=None):
         assert key in res, f"契约字段 {key} 缺失"
     assert res["translation"], "双语对照为空"
     assert (out / "bilingual.html").exists() and (out / "qa_report.md").exists()
-    if tmp == Path(__file__).resolve().parent.parent / ".selftest":
-        shutil.rmtree(tmp)
     emit({"ok": True, "selftest": "PASS", "codes_detected": sorted(codes),
           "contract_fields": list(res.keys())[:12]})
     return 0
