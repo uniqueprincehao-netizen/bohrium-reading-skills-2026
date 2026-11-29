@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sample.txt#1",
+    "document": "sample.txt",
+    "location": "第1段",
+    "source": "At 12 K, group B showed no measurable drift.",
+    "translation": "在 12 K 时，B 组未出现可测量的漂移。",
+    "note": "measurable 限定漂移的可测性，保留未检出语气。",
+    "bindings": [
+      {
+        "original": "12 K, group B",
+        "translated": "12 K 时，B 组"
+      }
+    ]
+  }
+]
