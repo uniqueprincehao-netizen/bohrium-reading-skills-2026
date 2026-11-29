@@ -1,0 +1,55 @@
+{
+  "claims": [
+    {
+      "paper": "A",
+      "location": "¶1",
+      "subject": "amber frame",
+      "object": "quartz window",
+      "predicate": "supports",
+      "condition": "room temperature",
+      "quote": "The amber frame supports the quartz window at room temperature."
+    },
+    {
+      "paper": "B",
+      "location": "¶1",
+      "subject": "steel frame",
+      "object": "quartz window",
+      "predicate": "supports",
+      "condition": "8 °C",
+      "quote": "The steel frame supports the quartz window at 8 °C."
+    }
+  ],
+  "alignments": [
+    {
+      "pair": [
+        [
+          "A",
+          "quartz window"
+        ],
+        [
+          "B",
+          "quartz window"
+        ]
+      ],
+      "decision": "same_concept",
+      "reason": "Both describe the quartz window component type; the frames and actual components are paper-specific."
+    }
+  ],
+  "questions": [
+    {
+      "question": "Which frames support this component?",
+      "term": "quartz window"
+    },
+    {
+      "question": "Which frame appears in A?",
+      "term": "quartz window",
+      "paper": "A"
+    },
+    {
+      "question": "Does either paper report polishing?",
+      "term": "quartz window",
+      "predicate": "polishes"
+    }
+  ],
+  "fields": {}
+}
