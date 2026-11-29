@@ -25,4 +25,4 @@ description: 将科研论文或指定章节译成可回查的逐段双语稿，�
 
 运行 `python3 /skills/weekly-skill/scripts/packet.py deliver`。查看输出目录的 `result.json`、`bilingual.md`、`qa_report.md`，在草稿中修订有问题的段落后重新运行 deliver。逐条核对缺段、引文、数字及单位；数值都出现的段落，也要核对每个数值归属的组别。保留页码或段落锚点，未译内容和材料缺口在结果中说明。
 
-题目附有问题时按 `resources/output_contract.md` 整理答案与证据，通过 `--answers` 提交答案文件。对照案例逐字段检查最终结果。需要自定义契约字段、手工校订术语表或按标记重译时使用 `scripts/litpipe.py` 的分步接口，命令和文件格式见 `resources/workflow.md`。
+题目附有问题时按 `resources/output_contract.md` 整理答案与证据，通过 `--answers` 提交答案文件。对照案例逐字段检查最终结果。如契约要求特定类型或额外字段，将依据材料填写的值写入 JSON 对象，运行 `packet.py deliver --fields /app/work/case-fields.json`。检查 `contract_gaps` 并修正缺失字段和类型。遇到截断译稿，修复对应草稿后重跑 deliver。手工校订术语表或按标记重译时使用 `scripts/litpipe.py` 的分步接口，命令和文件格式见 `resources/workflow.md`。

@@ -78,7 +78,7 @@ def deliver(args):
         staged = Path(tmp) / dest.name
         pipe.write_jsonl(staged, prior + ready)
         staged.replace(dest)
-    return pipe.cmd_assemble(args.work, args.output, answers=args.answers, final=True)
+    return pipe.cmd_assemble(args.work, args.output, answers=args.answers, fields=args.fields, final=True)
 
 
 def main():
@@ -89,12 +89,16 @@ def main():
     parser.add_argument("--output", default=Path("/app/output"), type=Path)
     parser.add_argument("--glossary", type=Path)
     parser.add_argument("--answers", type=Path)
+    parser.add_argument("--fields", type=Path, help="JSON object of case-specific result fields")
     parser.add_argument("--replies", type=Path, help="UTF-8 JSONL keyed by batch_sha256 and unit_id")
     parser.add_argument("--pages", help="Page range, e.g. 2-5")
     parser.add_argument("--section", action="append")
     parser.add_argument("--include-refs", action="store_true")
     args = parser.parse_args()
-    return prepare(args) if args.action == "prepare" else deliver(args)
+    try:
+        return prepare(args) if args.action == "prepare" else deliver(args)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"JSON 不完整或格式错误，修复草稿或字段文件后重试：{exc}") from None
 
 
 if __name__ == "__main__":

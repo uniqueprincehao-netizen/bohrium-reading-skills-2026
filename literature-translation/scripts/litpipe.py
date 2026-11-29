@@ -62,9 +62,10 @@ def jload(path, default=None):
 def jdump(path, obj):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    with tempfile.TemporaryDirectory(dir=p.parent) as staging:
+        staged = Path(staging) / p.name
+        staged.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(staged, p)
 
 
 def read_jsonl(path):
@@ -83,9 +84,12 @@ def read_jsonl(path):
 def write_jsonl(path, rows):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    with tempfile.TemporaryDirectory(dir=p.parent) as staging:
+        staged = Path(staging) / p.name
+        with staged.open("w", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        os.replace(staged, p)
 
 
 def read_tsv(path):
@@ -147,7 +151,9 @@ def _first(d, keys, default=None):
 def parse_case(input_dir):
     input_dir = Path(input_dir)
     case_path = input_dir / "case.json"
-    data = jload(case_path, default={}) or {}
+    data = jload(case_path)
+    if not isinstance(data, dict):
+        raise ValueError("case.json must contain a JSON object")
     task_path = input_dir / "task.md"
     if not task_path.exists():
         task_path = input_dir / "TASK.md"
@@ -216,7 +222,18 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
     work, output = Path(work), Path(output)
     (work / "batches").mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
-    info = parse_case(input_dir)
+    try:
+        info = parse_case(input_dir)
+    except (OSError, ValueError) as exc:
+        reason = f"读取 case.json 失败，修正输入后重新运行 prep：{exc}"
+        jdump(output / "result.json", {"case_id": None, "status": "failed",
+              "main_result": None, "sources": [], "uncertainty": [reason], "changes": []})
+        raise SystemExit(reason) from None
+    early = {"case_id": info["case_id"], "status": "partial", "main_result": None,
+             "sources": [], "uncertainty": ["正在抽取材料，尚未完成翻译"], "changes": []}
+    for field in parse_contract(info["output_contract"]):
+        early.setdefault(field, None)
+    jdump(output / "result.json", early)
     log_event(work, "prep.start", case_id=info["case_id"], materials=len(info["materials"]))
 
     docs, all_units = [], []
@@ -293,6 +310,13 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
         "scope_hint": scope_hint,
         "warnings": warnings,
     }
+    prior_meta = jload(work / "meta.json", {}) or {}
+    old_rows = read_jsonl(work / "translations.jsonl")
+    hashes = {u["unit_id"]: extract.sha256_text(u["source"]) for u in all_units}
+    retained = [row for row in old_rows if prior_meta.get("case_id") == info["case_id"]
+                and prior_meta.get("language") == meta["language"]
+                and row.get("source_hash") and hashes.get(row.get("unit_id")) == row["source_hash"]]
+    write_jsonl(work / "translations.jsonl", retained)
     jdump(work / "meta.json", meta)
     write_jsonl(work / "units.jsonl", all_units)
     jdump(work / "sources.json", {
@@ -342,7 +366,14 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
         "units_total": len(all_units), "units_translated": 0,
         "artifacts": [], "runtime": {"started_at": meta["started_at"]},
     }
-    jdump(output / "result.json", stub)
+    early.update(stub)
+    early["sources"] = stub["inputs"]
+    early["uncertainty"] = [stub["note"]]
+    early["units_translated"] = len(retained)
+    if retained:
+        early["note"] = "已重新抽取原文，通过指纹校验的已有译段可继续使用"
+        early["uncertainty"] = ["等待按当前范围装配并复核"]
+    jdump(output / "result.json", early)
     log_event(work, "prep.done", units=len(all_units), docs=len(docs))
     if not quiet:
         emit({"ok": not blocked, "case_id": info["case_id"], "docs": len(docs),
@@ -869,10 +900,10 @@ def cmd_ingest(work="/app/work", batch=None, result=None):
         raise SystemExit(f"批次文件无 units：{batch_path}")
 
     raw = Path(result)
-    if raw.suffix.lower() == ".jsonl":
-        payload = [json.loads(l) for l in raw.read_text(encoding="utf-8-sig").splitlines() if l.strip()]
-    else:
-        payload = jload(raw, default=None)
+    try:
+        payload = read_jsonl(raw) if raw.suffix.lower() == ".jsonl" else jload(raw)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"译稿读取失败：{raw.name}。修复 JSON 后重新运行 ingest。{exc}") from None
     if isinstance(payload, dict) and payload.get("batch_id", batch_data.get("batch_id")) != batch_data.get("batch_id"):
         raise SystemExit("译稿的 batch_id 与指定批次不一致")
     items = _coerce_translations(payload)
@@ -1049,6 +1080,8 @@ def parse_contract(contract):
     if isinstance(contract, dict):
         if isinstance(contract.get("properties"), dict):
             fields = list(contract["properties"].keys())
+            if isinstance(contract.get("required"), list):
+                fields.extend(str(key) for key in contract["required"])
         elif isinstance(contract.get("required"), list):
             fields = [str(x) for x in contract["required"]]
         else:
@@ -1072,6 +1105,31 @@ def parse_contract(contract):
         seen.add(f)
         out.append(f)
     return out
+
+
+def field_errors(value, schema, path):
+    """Check JSON types and nested required fields declared by the case."""
+    if not isinstance(schema, dict):
+        return []
+    kinds = schema.get("type", [])
+    if isinstance(kinds, str):
+        kinds = [kinds]
+    actual = {dict: "object", list: "array", str: "string", bool: "boolean",
+              int: "integer", float: "number", type(None): "null"}[type(value)]
+    if kinds and actual not in kinds and not (actual == "integer" and "number" in kinds):
+        return [f"{path} 类型应为 {' / '.join(kinds)}，实际为 {actual}"]
+    errors = []
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{path}.{key} 缺少必填字段")
+        for key, spec in schema.get("properties", {}).items():
+            if key in value:
+                errors.extend(field_errors(value[key], spec, f"{path}.{key}"))
+    elif isinstance(value, list) and "items" in schema:
+        for index, item in enumerate(value):
+            errors.extend(field_errors(item, schema["items"], f"{path}[{index}]"))
+    return errors
 
 
 def cmd_contract(case_path=None, work="/app/work", contract=None):
@@ -1500,21 +1558,20 @@ def build_result(meta, units, trans, terms, issues, summary, output, args, final
     if not isinstance(supplied, dict):
         raise SystemExit("--fields 需要包含契约字段的 JSON 对象")
     gaps = []
+    properties = contract.get("properties", {}) if isinstance(contract, dict) else {}
     for f in fields:
         key = re.sub(r"[^a-z0-9]", "", f.lower())
         path = ALIASES.get(key)
-        if path:
-            val = _get_path(canon, path)
-            result[f] = val if val is not None else None
-            if val is None:
-                gaps.append({"field": f, "reason": "映射字段暂无可信值，置 null"})
-        elif f in canon:
-            result[f] = canon[f]
-        elif f in supplied and supplied[f] is not None:
-            result[f] = supplied[f]
+        if f in supplied and path not in ("case_id", "status"):
+            value = supplied[f]
         else:
-            result[f] = None
-            gaps.append({"field": f, "reason": "需要依据案例材料补充该字段，当前无可核实的值"})
+            value = _get_path(canon, path) if path else canon.get(f)
+        result[f] = value
+        reasons = field_errors(value, properties.get(f), f)
+        if value is None and not reasons:
+            reasons = ["当前无可核实的值"]
+        if reasons:
+            gaps.append({"field": f, "reason": "；".join(reasons)})
     for k, v in canon.items():
         result.setdefault(k, v)
     result["contract_gaps"] = gaps
@@ -1524,8 +1581,8 @@ def build_result(meta, units, trans, terms, issues, summary, output, args, final
             for f in fields:
                 if ALIASES.get(re.sub(r"[^a-z0-9]", "", f.lower())) == "status":
                     result[f] = "partial"
-        result["notes"] = (result.get("notes") or "") + \
-            "契约中以下字段无对应产物：" + "、".join(g["field"] for g in gaps) + "。"
+        if isinstance(result.get("notes"), str):
+            result["notes"] += "待核查的契约字段：" + "、".join(g["field"] for g in gaps) + "。"
 
     jdump(Path(args["output"]) / "result.json", result)
     return result
