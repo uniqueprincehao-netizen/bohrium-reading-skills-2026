@@ -179,12 +179,20 @@ def parse_case(input_dir):
                 p = input_dir / raw
             paths.append(p)
 
-    if not paths:
+    # 声明的材料名与实际文件经常对不上（改名、放在子目录、平台给绝对路径）。
+    # 只要有一项能解析就按声明走；一项都解析不到时退化为扫描输入目录，
+    # 否则整单会以 0 段结束，交付物全空。
+    declared = list(paths)
+    unresolved = [str(p) for p in declared if not p.exists()]
+    if not any(p.exists() for p in declared):
+        paths = []
         for p in sorted(input_dir.rglob("*")):
             if p.is_file() and p.suffix.lower() in TEXT_EXTS:
                 if p.name.lower() in ("case.json", "task.md"):
                     continue
                 paths.append(p)
+    else:
+        unresolved = []
 
     # 任务文本里点名的文件也纳入（去重、保序）
     seen = {str(p.resolve()) for p in paths if p.exists()}
@@ -212,6 +220,7 @@ def parse_case(input_dir):
         "task_path": str(task_path) if task_path.exists() else None,
         "raw_case": data,
         "materials": dedup,
+        "unresolved_declared": unresolved,
         "output_contract": contract,
     }
 
@@ -253,6 +262,9 @@ def cmd_prep(input_dir="/input", work="/app/work", output="/app/output",
         overrides[doc_id] = Path(filename)
     docs, all_units = [], []
     warnings = []
+    for raw in info.get("unresolved_declared") or []:
+        warnings.append({"kind": "material_name_mismatch", "path": raw,
+                         "note": "case 声明的材料未找到，已改为扫描输入目录并纳入实际文件；请核对文件名"})
     for i, path in enumerate(info["materials"], start=1):
         doc_id = f"D{i}"
         if not path.exists():

@@ -11,7 +11,8 @@
 ```
 SKILL.md                      技能入口：触发条件、五条硬规则、七步流程、预算、异常处置
 scripts/
-  litpipe.py                  唯一 CLI：prep/terms/lock/batch/ingest/check/fix/assemble/contract/selftest
+  packet.py                   两段式入口：prepare / deliver（SKILL.md 用的就是它）
+  litpipe.py                  分步 CLI：prep/ocr/terms/lock/batch/ingest/check/fix/assemble/contract/selftest
   extract.py                  PDF/DOCX/TXT/MD/HTML 抽取、阅读顺序、清洗、分段、锚点
   checks.py                   六类核验、指标、术语回填
 resources/
@@ -37,7 +38,7 @@ python3 scripts/litpipe.py batch --work /app/work --target-words 900
 #   逐批翻译 → ingest → check → fix → assemble --final
 ```
 
-完整步骤见 `SKILL.md` §5 与 `resources/workflow.md`。
+完整步骤见 `SKILL.md` 与 `resources/workflow.md`。
 
 ## 它比"直接让模型翻"多做了什么
 

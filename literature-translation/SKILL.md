@@ -11,7 +11,7 @@ description: 将科研论文或指定章节译成可回查的逐段双语稿，�
 
 在平台运行 `python3 /skills/weekly-skill/scripts/packet.py prepare`。本地可通过 `--input`、`--work`、`--output` 指定目录，每个新案例使用独立工作目录。若只需部分页面或章节，传入 `--pages 2-5` 或重复使用 `--section`。案例提供的双语术语表可通过 `--glossary` 指定，表头为 source、target，两列用制表符分隔。
 
-对照实际材料检查 `units.preview.md` 的阅读顺序，特别注意双栏、跨页续段、图注和公式。扫描件或文字层覆盖不足时，按 `resources/workflow.md` 的 OCR 路径恢复页码和文本，再走其中的分步流程。记录辨认困难的符号和页码。多份材料中有扫描件时，从 meta.json 核对文档号，在新的工作目录运行 prepare 并传入 `--text-override D2=转写稿.md`。每页转写前保留 `<!-- page N -->`。
+对照实际材料检查 `units.preview.md` 的阅读顺序，特别注意双栏、跨页续段、图注和公式。案例 `materials` 里的文件名与实际不符时，`prepare` 会改为扫描输入目录并在 `warnings` 中记 `material_name_mismatch`；看到这条要核对文件名，但不必重跑。扫描件或文字层覆盖不足时，按 `resources/workflow.md` 的 OCR 路径恢复页码和文本，再走其中的分步流程。记录辨认困难的符号和页码。多份材料中有扫描件时，从 meta.json 核对文档号，在新的工作目录运行 prepare 并传入 `--text-override D2=转写稿.md`。每页转写前保留 `<!-- page N -->`。
 
 ## 在原文旁填写译文
 
