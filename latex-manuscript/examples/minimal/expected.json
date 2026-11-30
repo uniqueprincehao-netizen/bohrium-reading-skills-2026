@@ -1,0 +1,4 @@
+{"audit_errors": ["bib_not_connected"],
+ "audit_warns": ["unescaped_special"],
+ "build_roots": [["math_mode", 12]],
+ "after_fix": {"verdict": "clean", "undefined_cite": [], "content_min": 0.9}}

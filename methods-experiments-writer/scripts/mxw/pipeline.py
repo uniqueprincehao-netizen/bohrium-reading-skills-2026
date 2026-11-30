@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import hashlib
 from pathlib import Path
 
 from . import caseio, extract, gaps, inventory, ledger, lexicon, lint, numgate, render, result, util
@@ -243,6 +244,8 @@ def build(case_path=None, task_path=None, out_dir="/app/output",
                        extra=dict(questions=questions, inventory=audit["inventory"]),
                        lang=language, limitations=ctx["limitations"])
     status = res["status"]
+    res["sources"] = [{"path": util.rel_to(path, case.root), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                      for path in case.materials if path.is_file()]
     util.jdump(res, out / "result.json")
 
     return dict(status=status, out=str(out), gate=gate_rep, lint=lint_rep,

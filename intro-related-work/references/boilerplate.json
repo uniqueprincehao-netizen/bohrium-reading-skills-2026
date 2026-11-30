@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "note": "套话黑名单。lint.py 默认加载本文件；缺失时使用脚本内置兜底。regex 为 Python re 语法（区分大小写按需在 flags 中声明）。severity: warn | error",
+  "patterns": [
+    {"id": "zh_hot_topic", "lang": "zh", "severity": "warn", "regex": "(受到|引起了)(广泛|学界|业界)?(的)?(关注|重视)", "hint": "换成具体事实：谁在何时把 X 从 A 提升到 B"},
+    {"id": "zh_recent_years", "lang": "zh", "severity": "warn", "regex": "近年来[，,]?\\s*(随着|在)?", "hint": "删时间铺垫，直接给变化量或技术约束"},
+    {"id": "zh_rapid_dev", "lang": "zh", "severity": "warn", "regex": "(随着|伴随)[^。；\\n]{0,20}(快速发展|迅猛发展|不断发展|飞速发展)", "hint": "改为可核验的能力/成本变化"},
+    {"id": "zh_importance", "lang": "zh", "severity": "warn", "regex": "(具有|有)(重要|重大)(的)?(理论|现实|学术|应用)(意义|价值)", "hint": "删；或改为'使 X 在 Y 条件下可行'"},
+    {"id": "zh_many_scholars", "lang": "zh", "severity": "warn", "regex": "(国内外|众多|大量)(学者|研究者|文献)[^。\\n]{0,10}(研究|关注|探讨)", "hint": "直接进入分组"},
+    {"id": "zh_good_effect", "lang": "zh", "severity": "warn", "regex": "(取得了|获得了)(良好|较好|不错|显著)(的)?(效果|结果)", "hint": "给指标名与数值及条件"},
+    {"id": "zh_still_gaps", "lang": "zh", "severity": "error", "regex": "仍然?存在(一些|诸多|不少)?(不足|问题|挑战|局限)[。，]", "hint": "警告：未点明前提与场景，空白不成立。点名 assumption + scenario"},
+    {"id": "zh_innovation_claim", "lang": "zh", "severity": "warn", "regex": "本文的?(创新|主要贡献)(点|之处)?(在于|是)", "hint": "直接写动宾条目，不要宣告"},
+    {"id": "zh_well_known", "lang": "zh", "severity": "warn", "regex": "众所周知|毋庸置疑|不言而喻", "hint": "删"},
+    {"id": "zh_to_some_extent", "lang": "zh", "severity": "warn", "regex": "在一定程度上", "hint": "给条件或删"},
+    {"id": "zh_effectively_solve", "lang": "zh", "severity": "warn", "regex": "有效(地)?(解决|提升|改善|缓解)了", "hint": "给范围与数值"},
+    {"id": "zh_first_time", "lang": "zh", "severity": "error", "regex": "首次(提出|构建|实现|将)", "hint": "改为检索范围声明，或补可核验依据"},
+    {"id": "zh_further_study", "lang": "zh", "severity": "warn", "regex": "有待(进一步|深入)(研究|探讨)", "hint": "若为本文缺口，写成可填补的具体项"},
+    {"id": "en_widespread", "lang": "en", "severity": "warn", "regex": "(?i)has (attracted|received) (widespread|considerable|increasing|growing) attention", "hint": "Replace with a concrete shift + number + citation"},
+    {"id": "en_hot_topic", "lang": "en", "severity": "warn", "regex": "(?i)(has become|is) a (hot|popular|active) (topic|research area|field)", "hint": "Delete; state the technical constraint instead"},
+    {"id": "en_rapid_dev", "lang": "en", "severity": "warn", "regex": "(?i)with the (rapid|fast|continuous) (development|growth|advance)", "hint": "Quantify the capability or cost change"},
+    {"id": "en_important_role", "lang": "en", "severity": "warn", "regex": "(?i)plays an? (important|critical|key|vital) role", "hint": "Say what it does, mechanically"},
+    {"id": "en_recent_years", "lang": "en", "severity": "warn", "regex": "(?i)in recent years,?\\s*(many|numerous|various|a number of)", "hint": "Go straight to the grouping"},
+    {"id": "en_good_perf", "lang": "en", "severity": "warn", "regex": "(?i)(achieved?|obtained?|yielded?) (good|great|promising|satisfactory|excellent) (performance|results)", "hint": "Metric + value + condition"},
+    {"id": "en_still_limitations", "lang": "en", "severity": "error", "regex": "(?i)(however|nevertheless),? (there (are|remain)|existing (methods|works|studies))[^.]{0,40}(limitations|shortcomings|drawbacks|gaps)[^.]{0,10}\\.", "hint": "Blank not established: name the assumption and the scenario"},
+    {"id": "en_well_known", "lang": "en", "severity": "warn", "regex": "(?i)it is (well|widely) known that", "hint": "Delete"},
+    {"id": "en_significant", "lang": "en", "severity": "error", "regex": "(?i)significantly (outperforms?|better|improves?|superior)", "hint": "Give value + statistical test, or drop 'significantly'"},
+    {"id": "en_effectively", "lang": "en", "severity": "warn", "regex": "(?i)(can )?effectively (solve|address|improve|mitigate|handle)", "hint": "Bound it: conditions and magnitude"},
+    {"id": "en_first_time", "lang": "en", "severity": "error", "regex": "(?i)(the first (work|study|method|attempt)|for the first time)", "hint": "Use a scoped search statement instead"},
+    {"id": "en_to_best_knowledge", "lang": "en", "severity": "warn", "regex": "(?i)to the best of (our|the authors') knowledge", "hint": "State the search scope (databases, years) so it is falsifiable"},
+    {"id": "en_novel", "lang": "en", "severity": "warn", "regex": "(?i)\\b(novel|innovative|state-of-the-art) (framework|method|approach|paradigm)\\b", "hint": "Novelty is shown by the diff to prior work, not by the adjective"},
+    {"id": "en_fill_gap", "lang": "en", "severity": "warn", "regex": "(?i)(fills?|bridges?) (this|the) gap", "hint": "Say which mechanism addresses which limitation"}
+  ],
+  "density": {
+    "note": "同一段落命中 >= density_threshold 个 warn 即升级为 error",
+    "density_threshold": 3
+  }
+}

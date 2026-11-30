@@ -60,8 +60,10 @@ def fields(spec):
 def assemble(result, case, supplied):
     missing = []
     for key in fields(case.get("output_contract", {})):
-        if key not in result:
-            result[key] = supplied.get(key)
+        if key in supplied and key not in {"case_id", "status", "sources"}:
+            result[key] = supplied[key]
+        else:
+            result.setdefault(key, None)
         if result[key] is None:
             missing.append(key)
     result["contract_gaps"] = missing
@@ -76,7 +78,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--input", type=Path, default=Path("/input"))
     ap.add_argument("--out", type=Path, default=Path("/app/output"))
-    ap.add_argument("--question", help="retrieve passages for this question in each PDF")
+    ap.add_argument("--question", action="append", help="retrieve evidence for this question (repeatable)")
     ap.add_argument("--pages", action="store_true")
     ap.add_argument("--fields", type=Path, help="JSON object of evidenced additional case-specific values")
     args = ap.parse_args()
@@ -94,6 +96,11 @@ def main():
     if not isinstance(supplied, dict):
         ap.error("--fields must contain an object")
     case_id = case.get("case_id", case.get("id", root.name))
+    questions = args.question or case.get("questions") or case.get("question") or []
+    if isinstance(questions, (str, dict)):
+        questions = [questions]
+    questions = [q.get("question") or q.get("text") if isinstance(q, dict) else q for q in questions]
+    questions = [q for q in questions if isinstance(q, str) and q.strip()]
     paths = pdf_paths(root,case)
     initial = {"case_id":case_id, "status":"partial", "sources":[], "uncertainty":["extraction pending"]}
     save(out/"result.json",assemble(initial,case,{}))
@@ -118,15 +125,15 @@ def main():
         source=dict(res.get("input",{}), path=str(path.relative_to(root)) if path.is_relative_to(root) else str(path))
         res["sources"]=[source]
         res["uncertainty"]=list(res.get("cannot_determine",[])) + list(res.get("warnings",[]))
-        if args.question:
+        if questions:
             import ask
-            ans=ask.answer(res,args.question)
-            res["answers"]=[ans]
-            if not ans["answer"] and res["status"]=="success":
-                res["status"]="partial"
-            if ans.get("uncertainty"):
-                res["uncertainty"].append({"question":args.question,"reason":ans["uncertainty"]})
-            save(dest/"answers.json",ans)
+            answers = [ask.answer(res, question) for question in questions]
+            res["answers"] = answers
+            if any(not a["answer"] for a in answers) and res["status"] == "success":
+                res["status"] = "partial"
+            res["uncertainty"].extend({"question": a["query"], "reason": a["uncertainty"]}
+                                      for a in answers if a.get("uncertainty"))
+            save(dest/"answers.json", answers[0] if len(answers) == 1 else answers)
         save(dest/"result.json",res)
         results.append((dest,res))
     if len(results)==1:

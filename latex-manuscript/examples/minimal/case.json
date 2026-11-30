@@ -1,0 +1,3 @@
+{"case_id": "minimal-example",
+ "task": "Make broken.tex compile with pdflatex and keep every fact; cite sources; record changes.",
+ "output_contract": {"status": "", "main_tex": "", "pdf": "", "change_log": "", "uncertainties": ""}}

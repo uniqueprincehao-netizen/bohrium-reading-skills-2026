@@ -27,10 +27,6 @@ def collect(args, case):
             issues.append(f"{name}: alternate version of an already indexed paper")
             continue
         files.append({**meta, "source_id": sid, "path": name, "observed_sha256": file_hash})
-        if doi:
-            used_dois.add(doi)
-        if file_hash:
-            used_content.add(file_hash)
         catalog[sid] = {}
         try:
             for loc, text in paragraphs(args.input / name):
@@ -44,6 +40,14 @@ def collect(args, case):
             issues.append(f"{name}: {exc}")
         if not catalog[sid]:
             issues.append(f"{sid}: no readable paragraphs")
+        else:
+            if doi:
+                used_dois.add(doi)
+            if file_hash:
+                used_content.add(file_hash)
+        expected = str(meta.get("sha256") or "").removeprefix("sha256:").lower()
+        if expected and file_hash and file_hash != expected:
+            issues.append(f"{name}: SHA-256 differs from the source manifest")
     if len([s for s in catalog.values() if s]) < 2:
         issues.append("Cross-paper comparison needs two independently identifiable papers")
     save(args.work / "passages.json", {"case_id": case["case_id"], "files": files, "corpus": catalog, "issues": issues})
@@ -88,7 +92,13 @@ def compile_graph(args, case):
             continue
         aliases.append(dict(row, ids=ids, evidence=[nodes[i]["evidence"] for i in ids]))
     for q in draft.get("questions", []):
-        hits = {i for i, n in nodes.items() if n["label"].casefold() == q["term"].casefold()}
+        hits = {i for i, n in nodes.items() if n["label"].casefold() == q["term"].casefold()
+                and (not q.get("seed_paper") or n["paper"] == q["seed_paper"])}
+        if any(a["decision"] == "distinct" and set(a["ids"]) <= hits for a in aliases):
+            answers.append(dict(q, results=[], status="ambiguous",
+                                candidates=[nodes[i] for i in sorted(hits)]))
+            gaps.append(f"Query needs a source-qualified entity: {q['term']}")
+            continue
         # Traverse only explicit concept-equivalence decisions, preserving each source's claim.
         frontier = list(hits)
         while frontier:
@@ -102,7 +112,9 @@ def compile_graph(args, case):
         selected = [e for e in edges.values() if hits.intersection([e["subject"], e["object"]])
                     and (not q.get("predicate") or q["predicate"] == e["predicate"])
                     and (not q.get("paper") or q["paper"] == e["evidence"]["paper"])]
-        answers.append(dict(q, results=selected, status="answered" if selected else "no_match"))
+        node_ids = {node_id for edge in selected for node_id in (edge["subject"], edge["object"])}
+        answers.append(dict(q, results=selected, status="answered" if selected else "no_match",
+                            subgraph={"nodes": [nodes[i] for i in sorted(node_ids)], "edges": selected}))
     if len(answers) < 3:
         gaps.append("Fewer than three queries executed")
     represented = {e["evidence"]["paper"] for e in edges.values()}
@@ -119,7 +131,10 @@ def compile_graph(args, case):
               "graph": graph, "entities": graph["nodes"], "relations": graph["edges"], "queries": answers,
               "alignment_decisions": aliases, "uncertainty": gaps, "evidence": [e["evidence"] for e in edges.values()],
               "change_records": changes}
+    result["query_results"] = answers
+    result["artifacts"] = {"graph": "graph.json", "query_results": "queries.json"}
     result = contract(result, case, draft.get("fields", {}))
+    save(args.out / "queries.json", answers)
     save(args.out / "graph.json", graph)
     save(args.out / "result.json", result)
     print(result["status"], len(nodes), "nodes", len(edges), "edges", len(answers), "queries")

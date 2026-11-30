@@ -92,8 +92,7 @@ def best_sentence(doc, page, start, end, anchors):
     for s in cands:
         cov, missing = coverage(anchors, s["text"])
         scored.append((cov, -len(missing), -len(s["text"]), s))
-    scored.sort(reverse=True)
-    return scored[0][3]
+    return max(scored, key=lambda row: row[:3])[3]
 
 
 def relation_check(claim, span, cue_rows, fam_strength, axis):

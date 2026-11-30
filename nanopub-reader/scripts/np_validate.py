@@ -95,7 +95,7 @@ def validate(paper, claims):
         reasons = too_broad(c)
         if reasons:
             issues.append({"claim_id": cid, "code": "CLAIM_TOO_BROAD",
-                           "severity": "warn",
+                           "severity": "error",
                            "message": "claim carries more than one assertion",
                            "basis": {"reasons": reasons},
                            "suggested_fix": "split into atomic claims, one predicate each"})

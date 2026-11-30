@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-11-26T15:49:02+00:00",
+  "command": "lint.py --work E:\\tmp_final\\work --lang auto --fix-loop",
+  "draft": "E:\\tmp_final\\work\\draft.md",
+  "draft_sha256": "dcd1e6c77fd3429a",
+  "language": "zh",
+  "counts": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "metrics": {
+    "groups": 3,
+    "works": 6,
+    "small_groups": 0,
+    "boilerplate_hits": 0,
+    "dense_paragraphs": 0,
+    "cited_in_text": 6,
+    "unknown": [],
+    "unresolved": [],
+    "orphans": [],
+    "unbound_sentences": 0,
+    "unbound_ratio": 0.0,
+    "numbers_checked": 23,
+    "numbers_unbacked": 0,
+    "provenance_ratio": 1.0,
+    "contributions": 3,
+    "with_anchor": 3,
+    "in_draft": 3,
+    "ok": true,
+    "from_works": 3,
+    "strength": "derived",
+    "entries": 6,
+    "complete": 1.0,
+    "unverified": [],
+    "intro": 657,
+    "related_work": 566
+  },
+  "sections": {
+    "background": true,
+    "problem": true,
+    "why-now": true,
+    "approach": true,
+    "contributions": true,
+    "related_work": true,
+    "gap": true
+  },
+  "diff_vs_previous": null,
+  "findings": [],
+  "verdict": "pass"
+}

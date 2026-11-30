@@ -16,7 +16,8 @@ FIELD_ROUTES = [
     ("measurements", r"result_table|measurements|measured_results|实测结果|结果表"),
     ("section", r"section|章节|正文|body|manuscript|draft|稿件|全文|text|文本|写作|write"),
     ("params", r"param|参数|hyper|超参"),
-    ("dataset", r"data|dataset|数据|corpus|语料"),
+    ("splits", r"split|划分"),
+    ("dataset", r"\bdatasets?\b|dataset_|_datasets?\b|数据集|corpus|语料"),
     ("baseline", r"baseline|对照|基线|compar|对比"),
     ("repro", r"repro|复现|checklist|清单|environment|环境|command|命令"),
     ("limitations", r"limit|限制|失效|threat|风险"),
@@ -53,8 +54,10 @@ def build(case, brief, led, gaps, ok, coverage, gate_report, lint_report,
     routes = dict(section=section_text, params=param_md, dataset=dataset_md,
                   baseline=baseline_md, repro=repro_md, questions=questions_md,
                   sources=sources_md, changelog=changelog, status=status,
-                  measurements=led.metric_hits, limitations=list(limitations))
+                  measurements=led.metric_hits, limitations=list(limitations),
+                  splits=led.splits)
     arrays = dict(measurements=led.metric_hits, limitations=list(limitations),
+                  dataset=led.datasets, splits=led.splits,
                   questions=gaps, params=list(led.params.values()),
                   sources=[dict(param=k, source=v["source"], value=v["value"])
                            for k, v in led.params.items()])
@@ -135,7 +138,7 @@ def build(case, brief, led, gaps, ok, coverage, gate_report, lint_report,
     for k, v in contract.items():
         if k in ("case_id", "status"):
             contract[k] = body[k]
-        elif k not in ("contract", "contract_issues"):
+        elif k not in ("contract", "contract_issues") and (v is not None or k not in body):
             body[k] = v
     return body
 

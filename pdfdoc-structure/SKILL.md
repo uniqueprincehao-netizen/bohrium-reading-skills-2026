@@ -19,7 +19,7 @@ python3 /skills/weekly-skill/scripts/run_case.py --input /input --out /app/outpu
 - 顶层 `result.json` 记录 `case_id`、`status`、`sources`、`uncertainty` 和案例原始契约字段。单个 PDF 在顶层输出 `document.md`、`blocks.jsonl` 与表格 Markdown。多份 PDF 在 `doc1/` 等子目录保留完整结果，可由顶层 `documents` 及每个结构项的 `document_id` 回查。
 - 所有页面从 1 开始编号，`bbox=[x0,y0,x1,y1]` 单位为 PDF 点，原点在左上。核对顺序时先读左栏到底、再读右栏，同时检查跨栏标题或跨页段落是否正确衔接。计数覆盖率无法证明阅读顺序和表格归属正确。
 - 加 `--pages` 生成用于核对的 PNG。扫描无可恢复文字时记录无法判断的页面；已有的短句仍保留。图像 OCR 对公式、上下标和数字尤其容易混淆，请回看对应坐标。加密且无法读取时保留原因。
-- 可用 `--question "Which sensor had a delay of 17 ms?"` 返回候选原文及页码。候选项由词项重合检索，需回查具体行列及上下文。若任务只给出一般说明，按案例契约交付解析结果即可。
+- 可用 `--question "Which sensor had a delay of 17 ms?"` 返回候选原文及页码。可传入多个 --question。未指定时读取案例中的 questions 或 question。候选项由词项重合检索，需回查具体行列及上下文。若任务只给出一般说明，按案例契约交付解析结果即可。
 - 若 `contract_gaps` 非空，按实际材料填写适用的专属字段，包括题目指定的类型或嵌套结构，并保留证据。如果需补充结果，将额外字段写到 `/app/work/fields.json`，重新运行上方命令并加 `--fields /app/work/fields.json`。未报告、无法辨认、运行失败分别说明。
 - 在结果中检查每个必需字段的类型与内容，对阅读顺序回退、低置信表格、OCR 页和未分配字符按页核对。`latex_like` 为符号转写，未验证能否作为 LaTeX 编译。无竖线和多层表头的列界及跨格可能需要人工确认。
 

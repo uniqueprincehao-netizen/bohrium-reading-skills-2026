@@ -87,7 +87,7 @@ def _corpus(res):
         meta.append({"type": "block", "page": b["page"], "bbox": b["bbox"],
                      "kind": b["kind"], "id": b.get("id"), "order": b.get("order")})
     for ti, t in enumerate(res.get("tables", [])):
-        rows = [" | ".join(c for c in row) for row in t["grid"]]
+        rows = [" | ".join(c or "" for c in row) for row in t["grid"]]
         text = (t.get("caption") or {}).get("text", "") + "\n" + "\n".join(rows)
         docs.append(text)
         meta.append({"type": "table", "page": t["page"], "bbox": t["bbox"],
@@ -145,7 +145,10 @@ def answer(res, query, top_k=5):
         t = res["tables"][int(meta[best]["id"][5:]) - 1]
         grid = [r for r in t["grid"] if any((c or "").strip() for c in r)]
         rows = [" | ".join((c or "").strip() for c in r) for r in grid]
-        first_col = [(set(_tokens(r[0])) if r else set()) for r in t["grid"]]
+        first_col = [(set(_tokens(r[0] or "")) if r else set()) for r in grid]
+        if not rows:
+            return {"query": query, "answer": None, "evidence": evidence,
+                    "uncertainty": "table has no readable rows; inspect the page image"}
         qterms = set(_tokens(query))
         hits = [i for i, fc in enumerate(first_col) if fc & qterms]
         if hits and hits != [0]:

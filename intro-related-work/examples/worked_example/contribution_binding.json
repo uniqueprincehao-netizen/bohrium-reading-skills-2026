@@ -1,0 +1,17 @@
+{
+  "case_id": "demo-synthetic-001",
+  "contributions": [
+    {"n": 1,
+     "text": "把订单急插建模为滚动时域下的可行性修复问题，以模块冲突度作为触发判据",
+     "anchors": ["E5", "E10"], "section": "3.1", "quant": null,
+     "scope": "任务数 40–120、模块族 4–9 的仿真设定", "rendered": true},
+    {"n": 2,
+     "text": "给出两阶段分解：按模块亲和度分组后，组内规模 ≤12 时求精确解，使决策时延降到 0.42 s",
+     "anchors": ["E6", "E4"], "section": "3.2", "quant": "0.42 s",
+     "scope": "组规模 ≤12；超过则退化为贪心", "rendered": true},
+    {"n": 3,
+     "text": "在 240 个仿真实例上给出偏差—时延权衡曲线，并量化模块分组对时延收益的贡献（71%）",
+     "anchors": ["E2", "E11", "E7"], "section": "4.2–4.3", "quant": "71%",
+     "scope": "仿真数据；未在真实产线验证", "rendered": true}
+  ]
+}

@@ -386,8 +386,10 @@ def main(argv=None):
     for c in claims:
         c["_issues"] = by_claim.get(c["claim_id"], [])
 
+    blocked = {issue.get("claim_id") for issue in issues if issue["severity"] == "error"}
     supported = [c["claim_id"] for c in claims
-                 if not any(i["severity"] == "error" for i in c.get("issues", []))
+                 if c["claim_id"] not in blocked
+                 and not any(i["severity"] == "error" for i in c.get("issues", []))
                  and any(e.get("support") == "supports" for e in c.get("evidence", []))
                  and not any(e.get("support") == "contradicts" for e in c.get("evidence", []))]
     nps = [build_nanopub(c, paper) for c in claims if c["claim_id"] in supported]

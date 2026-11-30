@@ -504,13 +504,18 @@ def _contract_fields(contract):
     return []
 
 
-def map_contract(contract, canonical):
+def map_contract(contract, canonical, overrides=None):
     """Emit every requested field; never drop one silently."""
     fields = _contract_fields(contract)
     echo, unmapped = {}, []
     for f in fields:
         key = str(f).strip()
         low = key.lower()
+        if overrides and key in overrides and key not in ("case_id", "status"):
+            echo[key] = overrides[key]
+            if echo[key] is None:
+                unmapped.append(key)
+            continue
         if key in canonical:
             echo[key] = canonical[key]
             continue

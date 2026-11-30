@@ -1,0 +1,21 @@
+{
+  "case_id": "demo-synthetic-001",
+  "_note": "本文件是【合成的使用示例】，不是任何正式测试用例。材料与数字均为虚构，仅用于演示调用方式与产物形态。",
+  "synthetic": true,
+  "title": "面向订单扰动的模块化装配线任务重调度（示例）",
+  "language": "zh",
+  "genre": "research article",
+  "venue": "unknown",
+  "citation_style": "numeric",
+  "intro_words": 700,
+  "related_work_words": 600,
+  "must_cover": ["重调度触发机制", "模块化装配约束"],
+  "output_contract": {
+    "introduction": "引言正文（中文，含研究背景与问题）",
+    "related_work": "相关工作正文（分组比较，不逐篇罗列）",
+    "contributions": "贡献条目数组，每条绑定证据位置",
+    "references": "参考文献表（GB/T 7714 顺序编码）",
+    "fact_source_map": "数字/引文/判断到材料来源的映射"
+  },
+  "materials": ["material_paper.txt"]
+}

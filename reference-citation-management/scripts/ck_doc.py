@@ -635,13 +635,15 @@ def rank_candidates(query, lib, index, topk=3):
                 basis = [xbasis]
         # explicit author / year mention in the sentence
         fam = (r.get("authors") or [{}])[0].get("family", "") if r.get("authors") else ""
-        if fam and fam.lower() in query.lower():
+        author_mentioned = bool(fam and re.search(r"(?<!\w)" + re.escape(fam) + r"(?!\w)", query, re.I))
+        year_mentioned = bool(r.get("year") and re.search(r"(?<!\d)" + re.escape(str(r["year"])) + r"(?!\d)", query))
+        if author_mentioned and (year_mentioned or sc > 0):
             sc += 0.18
-            basis.append("句中提及作者")
-        if r.get("year") and str(r["year"]) in query:
+            basis.append("句中明确提及作者")
+        if year_mentioned and (author_mentioned or sc > 0):
             sc += 0.08
             basis.append("句中提及年份")
-        if r.get("lang") == detect_lang(query):
+        if sc > 0 and r.get("lang") == detect_lang(query):
             sc += 0.02
         scored.append((sc, r, "; ".join(basis) or "无词面重合"))
     scored.sort(key=lambda x: -x[0])

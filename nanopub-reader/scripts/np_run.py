@@ -92,7 +92,7 @@ def case_meta(case):
     if contract is None:
         contract = dig(case, {"required_fields", "fields"}, (dict, list))
     return {
-        "case_id": dig(case, {"case_id", "caseid", "id"}, (str, int)),
+        "case_id": case.get("case_id", case.get("caseId", case.get("id"))) or dig(case, {"case_id", "caseid"}, (str, int)),
         "task": dig(case, {"task", "instruction", "prompt", "question"}, (str, int)),
         "output_contract": contract,
     }
@@ -224,6 +224,10 @@ def main(argv=None):
         return stop("cannot read case field values: " + str(exc), 3, material)
     if not isinstance(extra, dict):
         return stop("--fields requires a JSON object", 3, material)
+    result["sources"] = [result["material"]]
+    result["evidence"] = [{"claim_id": claim["claim_id"], **span}
+                          for claim in result["claims"] for span in claim.get("evidence", [])]
+    result["change_records"] = result["quality"].get("dropped_duplicates", [])
     apply_contract(meta, result, extra)
     if notes and any(n.startswith("multiple materials") for n in notes):
         result["status"] = "partial"
@@ -263,8 +267,10 @@ def apply_contract(meta, result, extra=None):
     names = contract_names(spec)
     supplied = extra or {}
     for name in names:
-        if name not in result:
-            result[name] = supplied.get(name)
+        if name in supplied and name not in {"case_id", "status", "claims", "evidence", "nanopublications", "sources"}:
+            result[name] = supplied[name]
+        else:
+            result.setdefault(name, None)
     missing = [name for name in names if result.get(name) is None]
     result["output_contract"] = {"declared_by_platform": spec,
                                  "fulfilled": {n: {"present": result.get(n) is not None} for n in names}}

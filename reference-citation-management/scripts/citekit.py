@@ -90,7 +90,7 @@ def resolve_manuscript(case, base_dir):
     cand = s if os.path.isabs(s) else os.path.join(base_dir, s)
     if len(s) < 500 and "\n" not in s and os.path.isfile(cand):
         text, fmt = D.read_any(cand)
-        return text, k, "path:" + os.path.basename(cand)
+        return text, k, "path:" + os.path.relpath(cand, base_dir)
     if k.endswith("_path") or re.fullmatch(r"[^\n]+\.(?:md|tex|txt|docx)", s, re.I):
         return "", k, "missing_path:" + s
     return v, k, "inline"
@@ -190,7 +190,7 @@ def render_docx_pdf(docx_path):
 
 def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
                  claim_min=0.24, merge_span=True, max_per=2, online=False,
-                 verbose=False):
+                 verbose=False, fields_path=None):
     t0 = time.time()
     log = {"version": VERSION, "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
            "input": input_path, "steps": [], "assumptions": [], "errors": []}
@@ -517,13 +517,19 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
         "summary": _summary_text(lib, ref_entries, plan, gaps, ver, decisions),
     }
     contract, _ = _first(case, CONTRACT_KEYS)
-    echo, unmapped = R.map_contract(contract, canonical)
+    overrides = json.loads(Path(fields_path).read_text(encoding="utf-8-sig")) if fields_path else {}
+    if not isinstance(overrides, dict):
+        raise ValueError("--fields must be a JSON object")
+    echo, unmapped = R.map_contract(contract, canonical, overrides)
     if unmapped and canonical["status"] == "complete":
         canonical["status"] = "partial"
-        echo, unmapped = R.map_contract(contract, canonical)
+        echo, unmapped = R.map_contract(contract, canonical, overrides)
     # Keep the echo for older consumers and expose the requested top-level fields.
     for field, value in echo.items():
-        canonical.setdefault(field, value)
+        if field in overrides and field not in ("case_id", "status"):
+            canonical[field] = value
+        else:
+            canonical.setdefault(field, value)
     canonical["output_contract_fields"] = list(echo.keys())
     canonical["contract_echo"] = echo
     canonical["contract_unmapped"] = unmapped
@@ -753,6 +759,7 @@ def main(argv=None):
     p1.add_argument("--max-per-sentence", type=int, default=2)
     p1.add_argument("--online", action="store_true")
     p1.add_argument("--quiet", action="store_true")
+    p1.add_argument("--fields", help="Verified case-specific field values as a JSON object")
 
     p2 = sub.add_parser("inspect", help="检查输入结构")
     p2.add_argument("--input", required=True)
@@ -792,7 +799,7 @@ def main(argv=None):
         try:
             res, log = run_pipeline(a.input, a.out, a.style, a.system, a.min_score,
                                     a.claim_min, not a.no_merge_span,
-                                    a.max_per_sentence, a.online)
+                                    a.max_per_sentence, a.online, fields_path=a.fields)
             if not a.quiet:
                 brief = {k: res[k] for k in ("case_id", "status", "summary")}
                 brief["artifacts"] = list(res["artifacts"].keys())

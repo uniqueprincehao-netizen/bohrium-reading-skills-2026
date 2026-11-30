@@ -49,7 +49,7 @@ python /skills/weekly-skill/scripts/citekit.py selftest
 `--min-score`（候选文献匹配门槛，默认 0.17）、`--claim-min`（论断门槛，默认 0.24）、
 `--no-merge-span`（关闭多句一引）、`--max-per-sentence`（一句最多引几条，默认 2）。
 
-`run` 的 stdout 只打印一段摘要 JSON（状态、产物、未映射契约字段），完整结果在 `result.json`。
+`run` 的 stdout 只打印一段摘要 JSON（状态、产物、未映射契约字段），完整结果在 `result.json`。对照实际来源核实候选的研究对象、指标和条件后再接受引用。案例专有字段可写成 JSON 对象并传给 `--fields /app/work/case-fields.json`。
 
 ## 3. 输入
 
