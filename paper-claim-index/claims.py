@@ -1,8 +1,10 @@
 """Build and query a paper-local claim index from a citable passage collection."""
 import argparse
 import hashlib
+import re
 from pathlib import Path
-from source import contract, digest, paragraphs, read, save
+from source import contract, digest, discover, paragraphs, read, save
+from query import execute_queries, align_entities
 
 
 def collect(args, case):
@@ -24,7 +26,6 @@ def collect(args, case):
         path = args.input / name
         file_hash = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
         if (doi and doi in used_dois) or (file_hash and file_hash in used_content):
-            issues.append(f"{name}: alternate version of an already indexed paper")
             continue
         files.append({**meta, "source_id": sid, "path": name, "observed_sha256": file_hash})
         catalog[sid] = {}
@@ -60,63 +61,87 @@ def compile_graph(args, case):
     if book["case_id"] != case["case_id"]:
         raise ValueError("Case changed; index this case in its own work directory")
     draft = read(args.work / "claims.json")
-    nodes, edges, aliases, answers = {}, {}, [], []
+    nodes, edges = {}, {}
     gaps = list(book["issues"])
-    for row in draft["claims"]:
-        sid, loc, quote = row["paper"], row["location"], row["quote"]
+    source_map = {item["source_id"]: item for item in book["files"]}
+    changed = set()
+    for sid, meta in source_map.items():
+        path = args.input / meta["path"]
+        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+        if actual != meta["observed_sha256"]:
+            changed.add(sid)
+            gaps.append(f"{sid}: source changed after collection; rerun collect")
+    for index, row in enumerate(draft.get("claims", []), 1):
+        try:
+            sid, loc, quote, left, predicate, right = [
+                row[k].strip() for k in ("paper", "location", "quote", "subject", "predicate", "object")
+            ]
+        except (KeyError, TypeError, AttributeError):
+            gaps.append(f"Claim {index}: malformed assertion")
+            continue
+        if sid in changed:
+            continue
         passage = book["corpus"].get(sid, {}).get(loc, "")
-        if not quote.strip() or quote not in passage:
+        start = row.get("char_start", passage.find(quote))
+        if (not quote or type(start) is not int or start < 0
+                or passage[start:start + len(quote)] != quote):
             gaps.append(f"{sid}/{loc}: quote unavailable in passage")
             continue
-        left, right, predicate = (row[k].strip() for k in ("subject", "object", "predicate"))
-        if not (left and right and predicate):
+        if "char_start" not in row and passage.find(quote, start + 1) >= 0:
+            gaps.append(f"{sid}/{loc}: repeated quote; supply char_start")
+            continue
+        if not all((left, right, predicate)):
             gaps.append(f"{sid}/{loc}: incomplete assertion")
             continue
-        evidence = {"paper": sid, "location": loc, "quote": quote}
+        surfaces = [str(row.get(k + "_surface") or label) for k, label in (("subject", left), ("object", right))]
+        quote_words = " ".join(quote.casefold().split())
+        if any(not re.search(r"(?<!\w)" + re.escape(" ".join(name.casefold().split())) + r"(?!\w)", quote_words)
+               for name in surfaces):
+            gaps.append(f"{sid}/{loc}: quote does not name both relation endpoints; supply their source wording")
+            continue
+        meta = source_map[sid]
+        evidence = {"paper": sid, "location": loc, "quote": quote,
+                    "char_start": start, "char_end": start + len(quote),
+                    "subject_surface": surfaces[0], "object_surface": surfaces[1],
+                    "source_path": meta["path"], "source_sha256": meta["observed_sha256"]}
+        context = str(row.get("condition") or "")
+        # Keep source values and units on the recorded assertion. A query compares
+        # paper-local assertions and never converts or aggregates their numbers.
+        value = row.get("value")
+        unit = str(row.get("unit") or "")
+        if value is not None:
+            unit_pattern = r"\s*" + re.escape(unit) + r"(?![\w/])" if unit else ""
+            pattern = rf"(?<![\w.\-+]){re.escape(str(value))}(?!\d|\.\d){unit_pattern}"
+            if not re.search(pattern, quote):
+                gaps.append(f"{sid}/{loc}: value and unit do not appear together in the quote")
+                continue
+        elif unit:
+            gaps.append(f"{sid}/{loc}: structured unit requires an accompanying value")
+            continue
+        kind = row.get("assertion_kind", "unspecified")
+        if kind not in {"observation", "reported", "hypothesis", "unspecified"}:
+            gaps.append(f"{sid}/{loc}: unrecognized assertion_kind")
+            continue
         keys = []
-        for label in (left, right):
+        for side, label in (("subject", left), ("object", right)):
             key = digest(sid + "\n" + label)[:18]
-            node = nodes.setdefault(key, {"id": key, "paper": sid, "label": label, "evidence": []})
+            node = nodes.setdefault(key, {"id": key, "paper": sid, "label": label,
+                                         "entity_type": row.get(side + "_type", "unspecified"),
+                                         "evidence": []})
             if evidence not in node["evidence"]:
                 node["evidence"].append(evidence)
             keys.append(key)
-        context = row.get("condition", "")
         eid = digest("\n".join([sid, loc, left, predicate, right, context, quote]))[:20]
         edges[eid] = {"id": eid, "subject": keys[0], "predicate": predicate, "object": keys[1],
-                      "condition": context, "evidence": evidence}
-    for row in draft.get("alignments", []):
-        ids = [digest(paper + "\n" + label)[:18] for paper, label in row["pair"]]
-        if (len(ids) != 2 or any(i not in nodes for i in ids) or nodes[ids[0]]["paper"] == nodes[ids[1]]["paper"]
-                or row["decision"] not in ("same_concept", "distinct") or not row.get("reason", "").strip()):
-            gaps.append("Unverified alignment: " + str(row.get("pair")))
-            continue
-        aliases.append(dict(row, ids=ids, evidence=[nodes[i]["evidence"] for i in ids]))
-    for q in draft.get("questions", []):
-        hits = {i for i, n in nodes.items() if n["label"].casefold() == q["term"].casefold()
-                and (not q.get("seed_paper") or n["paper"] == q["seed_paper"])}
-        if any(a["decision"] == "distinct" and set(a["ids"]) <= hits for a in aliases):
-            answers.append(dict(q, results=[], status="ambiguous",
-                                candidates=[nodes[i] for i in sorted(hits)]))
-            gaps.append(f"Query needs a source-qualified entity: {q['term']}")
-            continue
-        # Traverse only explicit concept-equivalence decisions, preserving each source's claim.
-        frontier = list(hits)
-        while frontier:
-            current = frontier.pop()
-            for a in aliases:
-                if current in a["ids"] and a["decision"] == "same_concept":
-                    for i in a["ids"]:
-                        if i not in hits:
-                            hits.add(i)
-                            frontier.append(i)
-        selected = [e for e in edges.values() if hits.intersection([e["subject"], e["object"]])
-                    and (not q.get("predicate") or q["predicate"] == e["predicate"])
-                    and (not q.get("paper") or q["paper"] == e["evidence"]["paper"])]
-        node_ids = {node_id for edge in selected for node_id in (edge["subject"], edge["object"])}
-        answers.append(dict(q, results=selected, status="answered" if selected else "no_match",
-                            subgraph={"nodes": [nodes[i] for i in sorted(node_ids)], "edges": selected}))
+                      "condition": context, "assertion_kind": kind, "value": value,
+                      "unit": unit or None, "evidence": evidence}
+    aliases, groups, alignment_gaps = align_entities(nodes, draft.get("alignments", []))
+    gaps.extend(alignment_gaps)
+    answers, query_gaps = execute_queries(nodes, edges, aliases, groups, draft.get("questions", []))
+    gaps.extend(query_gaps)
     if len(answers) < 3:
         gaps.append("Fewer than three queries executed")
+    conflicts = [row for row in aliases if row.get("status") == "conflict"]
     represented = {e["evidence"]["paper"] for e in edges.values()}
     for sid in book["corpus"]:
         if sid not in represented:
@@ -126,12 +151,14 @@ def compile_graph(args, case):
     changes = list(previous.get("change_records", [])) if previous.get("case_id") == case["case_id"] else []
     if old_ids != set(edges):
         changes.append({"added": sorted(edges.keys()-old_ids), "removed": sorted(old_ids-edges.keys())})
-    graph = {"nodes": list(nodes.values()), "edges": list(edges.values()), "alignments": aliases}
+    graph = {"nodes": list(nodes.values()), "edges": list(edges.values()), "alignments": aliases,
+             "concept_groups": [sorted(group) for group in groups if len(group) > 1], "conflicts": conflicts}
     result = {"case_id": case["case_id"], "status": "partial" if gaps else "success", "sources": book["files"],
               "graph": graph, "entities": graph["nodes"], "relations": graph["edges"], "queries": answers,
               "alignment_decisions": aliases, "uncertainty": gaps, "evidence": [e["evidence"] for e in edges.values()],
               "change_records": changes}
     result["query_results"] = answers
+    result["conflicts"] = conflicts
     result["artifacts"] = {"graph": "graph.json", "query_results": "queries.json"}
     result = contract(result, case, draft.get("fields", {}))
     save(args.out / "queries.json", answers)
@@ -150,7 +177,6 @@ if __name__ == "__main__":
     a = p.parse_args()
     c = read(a.input / "case.json")
     if a.action == "collect":
-        if not a.paper:
-            p.error("Supply one --paper SOURCE=path for each distinct paper")
+        a.paper = a.paper or discover(a.input, c)
         collect(a, c)
     compile_graph(a, c)

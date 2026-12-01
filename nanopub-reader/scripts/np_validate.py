@@ -34,7 +34,7 @@ PROV_REQUIRED = ["title", "year", "filename", "sha256"]
 
 def sem_key(c):
     return (C.canon_key(c.get("subject") or ""), c.get("relation"),
-            C.canon_key(c.get("object") or ""))
+            C.canon_key(c.get("object") or ""), tuple(sorted(C.canon_key(x) for x in c.get("conditions") or [])))
 
 
 def claim_scope_markers(text):
@@ -211,12 +211,15 @@ def validate(paper, claims):
                            "suggested_fix": "keep both with distinct conditions, or "
                                             "resolve against the source"})
     # 9. confidence
+    blocked_ids = {issue.get("claim_id") for issue in issues if issue["severity"] == "error"}
     for c in claims:
         ev = c.get("evidence") or []
         best = max(ev, key=lambda e: e.get("support_score", 0)) if ev else None
         hedged = any(re.search(r"\b" + re.escape(h) + r"\b", best["quote"], re.I)
                      for h in _hedges()) if best else False
         score = (best or {}).get("support_score", 0) - (HEDGE_FACTOR if hedged else 0)
+        if c["claim_id"] in blocked_ids:
+            score = min(score, 0.49)
         level = "high" if score >= 0.8 else ("medium" if score >= 0.6 else "low")
         c["confidence"] = {
             "level": level,

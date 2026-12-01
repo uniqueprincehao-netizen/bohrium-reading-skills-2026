@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import np_common as C
 
 DEFAULT_SECTIONS = ["abstract", "introduction", "related_work", "methods",
-                    "results", "discussion", "conclusion"]
+                    "results", "discussion", "conclusion", "body", "figure", "table"]
 COORD = [
     (r";\s+", "semicolon"),
     (r",?\s+whereas\s+", "contrast"),

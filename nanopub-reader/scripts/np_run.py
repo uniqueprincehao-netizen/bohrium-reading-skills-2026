@@ -52,8 +52,9 @@ def find_material(case, base=None):
                     cands = [os.path.join(r, node) for r in roots if r]
                 cand = next((c for c in cands if c and os.path.exists(c)),
                             cands[0] if cands else node)
-                if cand not in seen:
-                    seen.add(cand)
+                key_path = os.path.normcase(os.path.realpath(cand))
+                if key_path not in seen:
+                    seen.add(key_path)
                     found.append({"path": cand, "key": key})
 
     for key in ("material", "materials", "source", "sources", "input_files", "artifacts"):
@@ -62,11 +63,11 @@ def find_material(case, base=None):
     if not found:
         walk({k: v for k, v in case.items()
               if k not in {"task", "output_contract", "instruction", "output_schema"}})
-    for guess in ("/input/paper.pdf", "/input/case.pdf", "/input/material.pdf",
-                  "/input/paper.txt", "/input/material.txt"):
-        if os.path.exists(guess) and guess not in seen:
-            seen.add(guess)
-            found.append({"path": guess, "key": "convention"})
+    if not found:
+        root = Path(base or "/input")
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path.name.casefold() != "task.md" and path.suffix.casefold() in {".pdf", ".txt", ".md"}:
+                found.append({"path": str(path), "key": "discovered"})
     existing = [f for f in found if os.path.exists(f["path"])]
     return existing + [f for f in found if f not in existing]
 
@@ -109,6 +110,94 @@ def run(cmd, log):
     print(f"  [{p.returncode}] {' '.join(os.path.basename(c) for c in cmd[:2])} "
           f"({dt}s) {p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ''}")
     return p.returncode
+
+
+def run_collection(args, candidates, meta):
+    """Index each supplied document, then combine only source-qualified drafts."""
+    from np_export import to_jsonld, to_trig
+    work, out = Path(args.workdir), Path(args.outdir)
+    draft_path = Path(args.claims) if args.claims else work / "claims.draft.json"
+    draft = C.load_json(draft_path) if draft_path.is_file() else {}
+    rows = draft.get("claims", []) if isinstance(draft, dict) else draft
+    if not isinstance(rows, list):
+        raise SystemExit("Draft must contain a claims array.")
+    for artifact in ("nanopubs.trig", "nanopubs.jsonld"):
+        (out / artifact).unlink(missing_ok=True)
+    result = {"case_id": meta["case_id"], "task": meta["task"], "status": "partial",
+              "status_reason": "Indexing sources", "sources": [], "claims": [],
+              "nanopublications": [], "evidence": [], "change_records": [],
+              "uncertainty": [], "quality": {"issues": [], "conflicts": []},
+              "boundaries": {"supported": [], "weak_or_unsupported": [], "unresolved": []},
+              "artifacts": {}, "run": {"method": C.METHOD_VERSION}}
+    inventory = []
+    pending = set()
+    for index, item in enumerate(candidates, 1):
+        source_id = f"D{index}"
+        location = Path(item["path"])
+        source_work, source_out = work / source_id, out / source_id
+        source_work.mkdir(exist_ok=True)
+        source_out.mkdir(exist_ok=True)
+        inventory.append({"source_id": source_id, "path": str(location),
+                          "doc": str(source_work / "doc.json"),
+                          "candidates": str(source_work / "candidates.jsonl")})
+        pending.add(source_id)
+    C.save_json(work / "source_index.json", inventory)
+    C.save_json(out / "result.json", result)
+    source_ids = {entry["source_id"] for entry in inventory}
+    for entry in inventory:
+        source_id = entry["source_id"]
+        source_work, source_out = work / source_id, out / source_id
+        matching = [dict(row) for row in rows if isinstance(row, dict) and row.get("source_id") == source_id]
+        normalized = source_work / "qualified-draft.json"
+        normalized.unlink(missing_ok=True)
+        command = [sys.executable, __file__, "--pdf", entry["path"],
+                   "--workdir", str(source_work), "--outdir", str(source_out), "--top", "0"]
+        if matching:
+            for index, row in enumerate(matching, 1):
+                row["claim_id"] = source_id + "-" + str(row.get("claim_id") or index)
+            C.save_json(normalized, {"claims": matching})
+            command.extend(["--claims", str(normalized)])
+        (source_out / "result.json").unlink(missing_ok=True)
+        run(command, [])
+        part_path = source_out / "result.json"
+        if not part_path.is_file():
+            result["uncertainty"].append(f"{source_id}: extraction or export failed")
+            continue
+        part = C.load_json(part_path)
+        material = dict(part.get("material", {}), source_id=source_id, path=entry["path"])
+        result["sources"].append(material)
+        if part["status"] == "success":
+            pending.remove(source_id)
+        for key in ("claims", "nanopublications", "evidence", "change_records"):
+            result[key].extend(dict(row, source_id=source_id) for row in part.get(key, []))
+        for key in ("issues", "conflicts"):
+            result["quality"][key].extend(dict(row, source_id=source_id) for row in part.get("quality", {}).get(key, []))
+        for key in result["boundaries"]:
+            result["boundaries"][key].extend(part.get("boundaries", {}).get(key, []))
+        result["uncertainty"].extend(f"{source_id}: {note}" for note in part.get("uncertainty", []))
+        C.save_json(out / "result.json", result)
+    unknown = [i for i, row in enumerate(rows, 1) if not isinstance(row, dict)
+               or row.get("source_id") not in source_ids]
+    if unknown:
+        result["uncertainty"].append(f"Draft rows without a valid source_id: {unknown}")
+    result["status"] = "success" if not pending and not unknown else "partial"
+    result["status_reason"] = ("All supplied sources processed" if result["status"] == "success"
+                               else "Sources or claims still need review: " + ", ".join(sorted(pending)))
+    result["summary"] = {"sources": len(result["sources"]), "claims": len(result["claims"]),
+                         "nanopublications": len(result["nanopublications"])}
+    if result["claims"]:
+        (out / "nanopubs.trig").write_text(to_trig(result["nanopublications"]), encoding="utf8")
+        C.save_json(out / "nanopubs.jsonld", to_jsonld(result["nanopublications"], {}))
+        result["artifacts"] = {"nanopubs_trig": "nanopubs.trig", "nanopubs_jsonld": "nanopubs.jsonld"}
+    extra = C.load_json(args.fields) if args.fields else {}
+    if not isinstance(extra, dict):
+        result["status"] = "partial"
+        result["status_reason"] += ". --fields must contain a JSON object"
+        result["uncertainty"].append("--fields must contain a JSON object")
+        extra = {}
+    apply_contract(meta, result, extra)
+    C.save_json(out / "result.json", result)
+    return 0 if draft_path.is_file() else 2
 
 
 def main(argv=None):
@@ -165,10 +254,9 @@ def main(argv=None):
     if not pdf:
         cands = find_material(case, base)
         if cands:
-            pdf = cands[0]["path"]
             if len(cands) > 1:
-                notes.append(f"multiple materials found, using {os.path.basename(pdf)}; "
-                             f"others: {[c['path'] for c in cands[1:]]}")
+                return run_collection(args, cands, meta)
+            pdf = cands[0]["path"]
     if not pdf or not os.path.exists(pdf):
         return stop("no readable material path in case.json or /input", 3)
 
@@ -229,10 +317,6 @@ def main(argv=None):
                           for claim in result["claims"] for span in claim.get("evidence", [])]
     result["change_records"] = result["quality"].get("dropped_duplicates", [])
     apply_contract(meta, result, extra)
-    if notes and any(n.startswith("multiple materials") for n in notes):
-        result["status"] = "partial"
-        result["status_reason"] += ". The present run covers only the material recorded in material"
-        result["uncertainty"].extend(notes)
     C.save_json(result_path, result)
     with open(os.path.join(args.outdir, "run.log"), "w", encoding="utf-8") as fh:
         fh.write(json.dumps({"log": log, "notes": notes}, ensure_ascii=False, indent=1))

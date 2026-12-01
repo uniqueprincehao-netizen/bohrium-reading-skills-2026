@@ -48,19 +48,25 @@ def sentences_on(doc, page, start, end):
 
 
 def locate(doc, pages, quote, hint=None):
-    order = list(pages)
-    if hint and hint in pages:
-        order = [hint] + [p for p in pages if p != hint]
+    if isinstance(hint, str) and hint.isdigit():
+        hint = int(hint)
+    if hint is not None and (type(hint) is not int or hint not in pages):
+        return {"found": False, "match": "wrong_page", "coverage": 0}
+    matches = []
     best = None
-    for pno in order:
+    for pno in ([hint] if hint is not None else pages):
         page = pages[pno]
         res = C.find_quote(page["text"], quote)
         if res.get("found"):
-            return {**res, "page": pno}
-        if res.get("match") == "partial" and (best is None or
-                                             res["coverage"] > best["coverage"]):
+            matches.append({**res, "page": pno})
+            if res["match"] == "exact":
+                if page["text"].find(C.normalize_text(quote).strip(), res["start"] + 1) >= 0:
+                    return {"found": False, "match": "ambiguous", "coverage": 0}
+        elif res.get("match") == "partial" and (best is None or res["coverage"] > best["coverage"]):
             best = {**res, "page": pno}
-    return best or {"found": False, "match": "none", "coverage": 0.0, "page": None}
+    if len(matches) > 1:
+        return {"found": False, "match": "ambiguous", "coverage": 0}
+    return matches[0] if matches else best or {"found": False, "match": "none", "coverage": 0}
 
 
 def anchor_tokens(claim):
@@ -129,7 +135,19 @@ def polarity_check(claim, span, negs):
 
 
 def quantity_check(claim, span):
-    qs = claim.get("quantities") or []
+    qs = list(claim.get("quantities") or [])
+    for field in ("claim_text", "subject", "object", "conditions"):
+        value = claim.get(field) or ""
+        text = " ".join(value) if isinstance(value, list) else value
+        for match in re.finditer(r"(?<![\w.])([<>≤≥=]?\s*[+-]?\d+(?:\.\d+)?)(?![\w]|\.\d|\s*%)", text):
+            token = match.group(1).strip()
+            comparator = token[0] if token[0] in "<>≤≥=" else "="
+            number = token.removeprefix(comparator).strip()
+            if not any(str(q.get("value")) == number for q in qs):
+                qs.append({"value": number, "comparator": comparator})
+        for match in re.finditer(r"(?<![\w.])([+-]?\d+(?:\.\d+)?)\s*%", text):
+            if not any(str(q.get("value")) == match.group(1) and q.get("unit") == "%" for q in qs):
+                qs.append({"value": match.group(1), "unit": "%"})
     if not qs:
         return {"checked": 0, "missing": [], "ok": True}
     missing = []
@@ -205,6 +223,10 @@ def bind_claim(doc, pages, claim, cue_rows, fam_strength, axis, negs, idx):
     anchors = anchor_tokens(claim)
     evidence_out, issues = [], []
     quotes = claim.get("evidence") or []
+    if not all(isinstance(claim.get(field), str) and claim[field].strip()
+               for field in ("claim_text", "subject", "relation", "object")):
+        issues.append({"code": "INCOMPLETE_ASSERTION", "severity": "error",
+                       "message": "claim_text, subject, relation and object are required"})
     if not quotes:
         issues.append({"code": "EVIDENCE_MISSING", "severity": "error",
                        "message": "claim has no evidence entry",
@@ -214,13 +236,26 @@ def bind_claim(doc, pages, claim, cue_rows, fam_strength, axis, negs, idx):
         hint = ev.get("page_hint") if isinstance(ev, dict) else None
         if not quote:
             continue
-        loc = locate(doc, pages, quote, hint)
+        anchor = ev.get("anchor") if isinstance(ev, dict) else None
+        if anchor:
+            match = re.fullmatch(r"p(\d+):c(\d+)-(\d+)", str(anchor))
+            if match:
+                pno, start, end = map(int, match.groups())
+                offset_text = pages.get(pno, {}).get("text", "")
+                if 0 <= start < end <= len(offset_text) and offset_text[start:end] == C.normalize_text(quote).strip():
+                    loc = {"found": True, "match": "exact", "page": pno, "start": start, "end": end}
+                else:
+                    loc = {"found": False, "match": "anchor_mismatch"}
+            else:
+                loc = {"found": False, "match": "invalid_anchor"}
+        else:
+            loc = locate(doc, pages, quote, hint)
         if not loc.get("found"):
             partial = loc.get("match") == "partial"
             issues.append({
                 "code": "EVIDENCE_NOT_FOUND" if not partial else "EVIDENCE_PARTIAL_MATCH",
                 "severity": "error",
-                "message": ("quote does not occur in the source text"
+                "message": (f"could not uniquely verify the quote ({loc.get('match')})"
                             if not partial else
                             f"only {loc.get('coverage', 0):.0%} of the quote matches the source"),
                 "basis": {"quote": quote[:200], "match": loc.get("match"),
@@ -247,7 +282,17 @@ def bind_claim(doc, pages, claim, cue_rows, fam_strength, axis, negs, idx):
         n_sent = len(sents)
         if n_sent > 1 and bs is not None:
             bcov, _ = coverage(anchors, bs["text"])
-            if bcov >= max(0.9, cov):
+            short = bs["text"]
+            short_rel = relation_check(claim, short, cue_rows, fam_strength, axis)
+            short_pol = polarity_check(claim, short, negs)
+            short_qty = quantity_check(claim, short)
+            short_tokens = C.token_set(short)
+            conditions_preserved = all(C.has_token(token, short_tokens)
+                                       for condition in (claim.get("conditions") or [])
+                                       for token in C.content_tokens(condition))
+            if (bcov >= max(0.9, cov) and short_pol["consistent"] and short_qty["ok"]
+                    and not short_rel["upgraded"] and conditions_preserved
+                    and (not rel["cue_supports_declared"] or short_rel["cue_supports_declared"])):
                 minimal = {"quote": bs["text"], "sid": bs["sid"],
                            "anchor": f"p{pno}:c{bs['char_start']}-{bs['char_end']}"}
                 issues.append({
@@ -375,6 +420,11 @@ def main(argv=None):
     cue_rows, fam_strength, axis, negs = lex_data(args.vocab)
 
     bound, all_issues = [], []
+    if not isinstance(claims, list) or any(not isinstance(claim, dict) for claim in claims):
+        raise SystemExit("Draft must contain an array of claim objects.")
+    assigned = [claim.get("claim_id") or f"c{i:03d}" for i, claim in enumerate(claims, start=1)]
+    if any(not isinstance(cid, str) for cid in assigned) or len(set(assigned)) != len(assigned):
+        raise SystemExit("Give each draft claim a separate string claim_id.")
     for i, claim in enumerate(claims, start=1):
         b = bind_claim(doc, pages, claim, cue_rows, fam_strength, axis, negs, i)
         bound.append(b)

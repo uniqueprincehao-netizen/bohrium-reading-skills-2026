@@ -3,10 +3,10 @@ name: nanopub-reader
 description: Read a scientific paper (PDF or plain text) and return atomic, individually checkable claims, each bound to the minimal verbatim evidence span with a reversible page/character locator, full provenance, and a machine-readable nanopublication export (JSON-LD / TriG / CSV). Use when a task asks to decompose a paper's conclusions into claims, to attach evidence and provenance to each claim, to audit whether a quoted span really supports a statement, or to export claims in nanopublication form. Deterministic scripts verify every quote; the model only reads and judges.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   method: atomic-decomposition-v2
   schema: np-reader/result/1.0
-  updated: "2026-11-26"
+  updated: "2026-11-30"
 ---
 
 # Nanopub Reader
@@ -37,6 +37,8 @@ python scripts/np_run.py --case /input/case.json \
        --claims /app/work/claims.draft.json \
        --workdir /app/work --outdir /app/output
 ```
+
+多份材料时，先省略草稿运行一次，读 /app/work/source_index.json，按每份材料的 doc.json 和候选清单建表。草稿每条 claim 加 source_id（如 D2），各来源独立核对引文，再汇总。顶层结果保留来源 ID、文件哈希和引文位置。单份材料直接使用原草稿格式。
 
 首次运行可以省略 `--claims` 生成候选清单。逐页核查原文、图表、数据适用范围和作者自述的局限，按案例要求写草稿。对于案例专有字段（例如带原文定位的 `study_limitations`），把实际内容写为 JSON 对象，再以 `--fields /app/work/case-fields.json` 传入。导出后逐项对照原始 output_contract 的字段、类型和文件格式；脚本仅核对顶层字段存在性。完整纳米出版物位于 `result.json.nanopublications`，未得到充分支持的候选保留在 `claims` 和边界记录中。定位和关键词检查不能代替对句意、条件、限定语及统计含义的阅读判断。
 
@@ -89,6 +91,8 @@ python scripts/np_run.py --case /input/case.json \
 | 数字来自表格/图 | 核对图表本体、单位和适用条件。题注单独不足以支持未在题注出现的数字。引用可定位的图表题注时，记录图表编号和字符区间。 |
 | 结论散在两句、彼此依赖 | 两句都收，`minimal_span` 会记录可缩到哪一句 |
 | 找不到支持片段 | **不写这条 claim**；写进 `boundaries.not_reported`，附上你搜过的关键词 |
+
+重复引文提交精确 anchor。在 doc.json 的同页字符区间逐字回放；只给 page_hint 时，查找限于指定页。如果一条结论依赖限定条件或多项数值，缩短引文后重新核对这些信息。
 
 定位格式统一为 `p{页}:c{起}-{止}`（规范文本字符偏移），另附 `block_id` / `sentence_ids` / `section` / `bbox`，可逆：`doc.json.pages[p-1].text[start:end]` 必然等于 `quote`。
 

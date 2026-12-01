@@ -10,12 +10,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 import re
 import unicodedata
 from datetime import datetime, timezone
 
 TOOL_NAME = "nanopub-reader"
-TOOL_VERSION = "1.1.0"
+TOOL_VERSION = "1.2.0"
 METHOD_VERSION = "atomic-decomposition-v2"
 SCHEMA_VERSION = "np-reader/result/1.0"
 
@@ -177,7 +178,7 @@ def split_sentences(text: str, base: int = 0) -> list[dict]:
     return out
 
 
-_PUNCT = re.compile(r"[^a-z0-9%]+")
+_PUNCT = re.compile(r"[^\w%]+", re.UNICODE)
 
 
 def canon_key(text: str) -> str:
@@ -197,7 +198,8 @@ using used use based via per both each other same s""".split())
 
 
 def content_tokens(text: str) -> list[str]:
-    return [t for t in tokens(text) if t not in STOP and len(t) > 1]
+    spaced = re.sub(r"([\u3400-\u9fff])", r" \1 ", text or "")
+    return [t for t in tokens(spaced) if t not in STOP and (len(t) > 1 or "\u3400" <= t <= "\u9fff")]
 
 
 _NUM = re.compile(r"(?<![\w.])([<>~=]?\s*)(\d+(?:\.\d+)?)\s*([a-zA-Z%µμ/^][\w%µμ/^\-\.]*)?")
@@ -250,7 +252,7 @@ def has_token(anchor: str, tokset: set) -> bool:
 
 def token_set(text: str) -> set:
     """Token set tolerant to line-break hyphenation ('cre-ative' -> creative)."""
-    toks = set(tokens(text))
+    toks = set(tokens(text)) | set(content_tokens(text))
     toks |= set(tokens(re.sub(r"(\w)-\s*(\w)", r"\1\2", text or "")))
     return toks
 
@@ -277,10 +279,14 @@ def load_json(path: str):
 
 
 def save_json(path: str, obj) -> None:
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(obj, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=directory) as stage:
+        pending = os.path.join(stage, "output.json")
+        with open(pending, "w", encoding="utf8") as fh:
+            json.dump(obj, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+        os.replace(pending, path)
 
 
 def dump_jsonl(path: str, rows) -> None:
