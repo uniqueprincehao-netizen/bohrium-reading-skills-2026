@@ -89,7 +89,8 @@ def _find_contract(raw):
         return []
 
     if isinstance(found, dict) and isinstance(found.get("properties"), dict):
-        required = found.get("required", [])
+        required = found.get("required")
+        required = [name for name in required if isinstance(name, str)] if isinstance(required, list) else []
         return [dict(name=k, description=v.get("description", "") if isinstance(v, dict) else "",
                      required=k in required, schema=v if isinstance(v, dict) else {})
                 for k, v in {**dict.fromkeys(required), **found["properties"]}.items()]

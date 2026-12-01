@@ -45,7 +45,7 @@ def now() -> str:
 
 def load_json(path: Path):
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             return json.load(f)
     except FileNotFoundError:
         return None
@@ -234,13 +234,23 @@ def build_plan(case: dict, texts: list[str]) -> dict:
     lang = guess_lang(case, texts)
     genre = guess_genre(case, blob)
     intro, rw = WORD_TARGETS.get(genre, WORD_TARGETS["research article"])
+    def length(key, fallback):
+        value = case.get(key)
+        if type(value) is int and value > 0:
+            return value
+        if isinstance(value, str):
+            match = re.fullmatch(r"\s*(\d+)\s*(?:words?|字|词)?\s*", value, re.I)
+            if match and int(match[1]) > 0:
+                return int(match[1])
+        return fallback
+
     plan = {
         "venue": case.get("venue") or case.get("journal") or "unknown",
         "genre": genre,
         "language": lang,
         "citation_style": guess_style(case, blob),
-        "intro_words": int(case.get("intro_words") or intro),
-        "related_work_words": int(case.get("related_work_words") or rw),
+        "intro_words": length("intro_words", intro),
+        "related_work_words": length("related_work_words", rw),
         "must_cover": case.get("must_cover") or [],
         "audience": case.get("audience") or ("同领域读者" if lang == "zh" else "same-field readers"),
         "forbidden": case.get("forbidden") or [],
@@ -317,8 +327,8 @@ def main() -> int:
 
     case_path, dirs = resolve_case(args.case, input_dir)
     case = load_json(case_path) if case_path else None
-    if case is None:
-        case = {}
+    if not isinstance(case, dict):
+        case = {"_parse_error": "case.json must contain an object"} if case is not None else {}
     case_id = str(case.get("case_id") or case.get("id") or (case_path.parent.name if case_path else "unknown-case"))
 
     # 材料发现：case 里显式列出的 + 输入目录里的文件
@@ -403,6 +413,9 @@ def main() -> int:
     made = scaffold(work, case_id, args.force)
 
     uncertainties = []
+    if case.get("_parse_error"):
+        uncertainties.append({"item": "case.json", "assumption": case["_parse_error"],
+                              "impact": "无法从案例读取交付约束"})
     if case_path is None:
         uncertainties.append({"item": "case.json 未找到", "assumption": "按 task.md 与目录材料推断任务",
                               "impact": "output_contract 字段可能缺失"})
@@ -437,6 +450,13 @@ def main() -> int:
         "skill_root": str(SKILL_ROOT),
     }
     (work / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    result_path = out / "result.json"
+    if not result_path.exists():
+        partial = dict.fromkeys(contract_names(contract))
+        partial.update(case_id=case_id, status="partial", sources=materials,
+                       uncertainties=[*uncertainties, {"item": "草稿与证据台账待完成"}])
+        result_path.write_text(json.dumps(partial, ensure_ascii=False, indent=2), encoding="utf8")
 
     # 控制台摘要
     print(f"[ingest] case_id     : {case_id}")

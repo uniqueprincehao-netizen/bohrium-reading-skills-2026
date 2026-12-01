@@ -274,7 +274,7 @@ def now_utc() -> str:
 
 
 def load_json(path: str):
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, "r", encoding="utf-8-sig") as fh:
         return json.load(fh)
 
 

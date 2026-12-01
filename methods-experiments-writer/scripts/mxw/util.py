@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -183,7 +184,12 @@ def clip(text, n=160):
 
 
 def jdump(obj, path, indent=2):
-    write_text(path, json.dumps(obj, ensure_ascii=False, indent=indent) + "\n")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+        pending = Path(stage) / path.name
+        write_text(pending, json.dumps(obj, ensure_ascii=False, indent=indent) + "\n")
+        os.replace(pending, path)
 
 
 def jload(path, default=None):

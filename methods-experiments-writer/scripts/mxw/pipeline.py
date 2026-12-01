@@ -125,6 +125,11 @@ def build(case_path=None, task_path=None, out_dir="/app/output",
     cache = util.ensure_dir(work / "cache")
 
     case = caseio.load_case(case_path, task_path, material_dirs)
+    checkpoint = dict.fromkeys(spec["name"] for spec in case.contract)
+    checkpoint.update(case_id=case.case_id, status="partial",
+                      sources=[{"path": util.rel_to(path, case.root)} for path in case.materials],
+                      uncertainty={"stage": "material_inventory", "material_notes": case.notes})
+    util.jdump(checkpoint, out / "result.json")
     brief = caseio.parse_brief(case.task_text, lang or case.language)
     if lang:
         brief["language"] = lang

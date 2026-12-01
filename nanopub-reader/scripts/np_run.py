@@ -117,10 +117,15 @@ def run_collection(args, candidates, meta):
     from np_export import to_jsonld, to_trig
     work, out = Path(args.workdir), Path(args.outdir)
     draft_path = Path(args.claims) if args.claims else work / "claims.draft.json"
-    draft = C.load_json(draft_path) if draft_path.is_file() else {}
-    rows = draft.get("claims", []) if isinstance(draft, dict) else draft
-    if not isinstance(rows, list):
-        raise SystemExit("Draft must contain a claims array.")
+    draft_error = None
+    try:
+        draft = C.load_json(draft_path) if draft_path.is_file() else {}
+        rows = draft.get("claims", []) if isinstance(draft, dict) else draft
+        if not isinstance(rows, list):
+            raise ValueError("Draft must contain a claims array.")
+    except (OSError, ValueError) as exc:
+        draft_error = str(exc)
+        rows = []
     for artifact in ("nanopubs.trig", "nanopubs.jsonld"):
         (out / artifact).unlink(missing_ok=True)
     result = {"case_id": meta["case_id"], "task": meta["task"], "status": "partial",
@@ -176,6 +181,8 @@ def run_collection(args, candidates, meta):
             result["boundaries"][key].extend(part.get("boundaries", {}).get(key, []))
         result["uncertainty"].extend(f"{source_id}: {note}" for note in part.get("uncertainty", []))
         C.save_json(out / "result.json", result)
+    if draft_error:
+        result["uncertainty"].append("Unreadable claims draft: " + draft_error)
     unknown = [i for i, row in enumerate(rows, 1) if not isinstance(row, dict)
                or row.get("source_id") not in source_ids]
     if unknown:
@@ -189,15 +196,26 @@ def run_collection(args, candidates, meta):
         (out / "nanopubs.trig").write_text(to_trig(result["nanopublications"]), encoding="utf8")
         C.save_json(out / "nanopubs.jsonld", to_jsonld(result["nanopublications"], {}))
         result["artifacts"] = {"nanopubs_trig": "nanopubs.trig", "nanopubs_jsonld": "nanopubs.jsonld"}
-    extra = C.load_json(args.fields) if args.fields else {}
-    if not isinstance(extra, dict):
-        result["status"] = "partial"
-        result["status_reason"] += ". --fields must contain a JSON object"
-        result["uncertainty"].append("--fields must contain a JSON object")
-        extra = {}
-    apply_contract(meta, result, extra)
+    finish_result(args, meta, result)
     C.save_json(out / "result.json", result)
     return 0 if draft_path.is_file() else 2
+
+
+def finish_result(args, meta, result):
+    extra = {}
+    if args.fields:
+        try:
+            extra = C.load_json(args.fields)
+            if not isinstance(extra, dict):
+                raise ValueError("--fields must contain a JSON object")
+        except (OSError, ValueError) as exc:
+            extra = {}
+            if result["status"] == "success":
+                result["status"] = "partial"
+            message = "Case field values could not be read: " + str(exc)
+            result["uncertainty"].append(message)
+            result["status_reason"] += ". " + message
+    apply_contract(meta, result, extra)
 
 
 def main(argv=None):
@@ -218,8 +236,14 @@ def main(argv=None):
     os.makedirs(args.outdir, exist_ok=True)
 
     case = {}
-    if args.case and os.path.exists(args.case):
-        case = C.load_json(args.case)
+    case_error = None
+    if args.case:
+        try:
+            case = C.load_json(args.case)
+            if not isinstance(case, dict):
+                raise ValueError("case.json must contain an object")
+        except (OSError, ValueError) as exc:
+            case, case_error = {}, str(exc)
     meta = case_meta(case)
     base = os.path.dirname(os.path.abspath(args.case)) if args.case else None
 
@@ -250,6 +274,8 @@ def main(argv=None):
         print("[np_run] " + reason, file=sys.stderr)
         return code
 
+    if case_error:
+        return stop("Cannot read case: " + case_error, 3)
     pdf = args.pdf
     if not pdf:
         cands = find_material(case, base)
@@ -306,17 +332,11 @@ def main(argv=None):
         result["task"] = meta["task"]
     if meta["case_id"] is not None:
         result["case_id"] = meta["case_id"]
-    try:
-        extra = C.load_json(args.fields) if args.fields else {}
-    except (OSError, ValueError) as exc:
-        return stop("cannot read case field values: " + str(exc), 3, material)
-    if not isinstance(extra, dict):
-        return stop("--fields requires a JSON object", 3, material)
     result["sources"] = [result["material"]]
     result["evidence"] = [{"claim_id": claim["claim_id"], **span}
                           for claim in result["claims"] for span in claim.get("evidence", [])]
     result["change_records"] = result["quality"].get("dropped_duplicates", [])
-    apply_contract(meta, result, extra)
+    finish_result(args, meta, result)
     C.save_json(result_path, result)
     with open(os.path.join(args.outdir, "run.log"), "w", encoding="utf-8") as fh:
         fh.write(json.dumps({"log": log, "notes": notes}, ensure_ascii=False, indent=1))

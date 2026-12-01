@@ -123,6 +123,10 @@ def discover(root, case):
 
 def contract(result, case, extra):
     spec = case.get("output_contract", {})
+    if not isinstance(extra, dict):
+        result["uncertainty"].append("fields must be a JSON object")
+        result["status"] = "partial"
+        extra = {}
     if isinstance(spec, dict):
         fields = spec.get("properties", spec.get("fields", spec))
     else:

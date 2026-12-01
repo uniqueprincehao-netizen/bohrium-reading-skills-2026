@@ -60,9 +60,20 @@ def compile_graph(args, case):
     book = read(args.work / "passages.json")
     if book["case_id"] != case["case_id"]:
         raise ValueError("Case changed; index this case in its own work directory")
-    draft = read(args.work / "claims.json")
-    nodes, edges = {}, {}
+    draft_path = args.work / "claims.json"
     gaps = list(book["issues"])
+    try:
+        draft = read(draft_path)
+        if not isinstance(draft, dict):
+            raise ValueError("Claims draft must be a JSON object.")
+    except (OSError, ValueError) as exc:
+        gaps.append(f"Cannot read claims draft: {exc}")
+        draft = {}
+    for name in ("claims", "alignments", "questions"):
+        if name in draft and not isinstance(draft[name], list):
+            gaps.append(f"{name} must be an array")
+            draft[name] = []
+    nodes, edges = {}, {}
     source_map = {item["source_id"]: item for item in book["files"]}
     changed = set()
     for sid, meta in source_map.items():
@@ -175,7 +186,19 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, default=Path("/app/output"))
     p.add_argument("--paper", action="append", default=[])
     a = p.parse_args()
-    c = read(a.input / "case.json")
+    try:
+        c = read(a.input / "case.json")
+        if not isinstance(c, dict):
+            raise ValueError("case.json must contain an object")
+    except (OSError, ValueError) as exc:
+        save(a.out / "result.json", {"case_id": None, "status": "failed",
+                                    "sources": [], "uncertainty": [str(exc)]})
+        raise SystemExit(2)
+    c.setdefault("case_id", c.get("caseId") or c.get("id") or a.input.resolve().name)
+    if a.action == "build" and not (a.work / "passages.json").is_file():
+        save(a.out / "result.json", contract({"case_id": c["case_id"], "status": "partial",
+             "sources": [], "uncertainty": ["Run collect before building the graph."]}, c, {}))
+        raise SystemExit(2)
     if a.action == "collect":
         a.paper = a.paper or discover(a.input, c)
         collect(a, c)
