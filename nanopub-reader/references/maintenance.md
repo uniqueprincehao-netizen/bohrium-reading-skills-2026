@@ -4,8 +4,8 @@
 
 | 项 | 值 | 位置 |
 |-|-|-|
-| Skill 版本 | `1.1.0` | `SKILL.md` frontmatter `metadata.version`，本文件 |
-| 方法版本 | `atomic-decomposition-v2` | `scripts/np_common.py: METHOD_VERSION` |
+| Skill 版本 | `1.3.0` | `SKILL.md` frontmatter `metadata.version`，本文件 |
+| 方法版本 | `atomic-decomposition-v3` | `scripts/np_common.py: METHOD_VERSION` |
 | 结果 schema | `np-reader/result/1.0` | `scripts/np_common.py: SCHEMA_VERSION` |
 | 词表版本 | `1.0.0`（2026-11-26） | `vocab/relations.yaml: version/updated` |
 | 字段字典 | 与 schema 同步 | `references/field_dictionary.md` |

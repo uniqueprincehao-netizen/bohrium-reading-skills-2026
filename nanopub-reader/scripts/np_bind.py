@@ -57,11 +57,10 @@ def locate(doc, pages, quote, hint=None):
     for pno in ([hint] if hint is not None else pages):
         page = pages[pno]
         res = C.find_quote(page["text"], quote)
+        if res["match"] == "ambiguous":
+            return res
         if res.get("found"):
             matches.append({**res, "page": pno})
-            if res["match"] == "exact":
-                if page["text"].find(C.normalize_text(quote).strip(), res["start"] + 1) >= 0:
-                    return {"found": False, "match": "ambiguous", "coverage": 0}
         elif res.get("match") == "partial" and (best is None or res["coverage"] > best["coverage"]):
             best = {**res, "page": pno}
     if len(matches) > 1:

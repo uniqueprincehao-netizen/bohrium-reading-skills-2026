@@ -16,8 +16,8 @@ import unicodedata
 from datetime import datetime, timezone
 
 TOOL_NAME = "nanopub-reader"
-TOOL_VERSION = "1.2.0"
-METHOD_VERSION = "atomic-decomposition-v2"
+TOOL_VERSION = "1.3.0"
+METHOD_VERSION = "atomic-decomposition-v3"
 SCHEMA_VERSION = "np-reader/result/1.0"
 
 # ---------------------------------------------------------------- text utils
@@ -59,14 +59,15 @@ def normalize_text(text: str) -> str:
 
 def squeeze(text: str):
     """Return (alnum_only_lowercased, index_map) where index_map[i] is the
-    offset in `text` of squeezed char i. Used for hyphen/space/punctuation
-    tolerant matching that still yields exact canonical offsets."""
+    offset in the source text of squeezed character i. Used to explain partial
+    matches without accepting them as evidence."""
     chars = []
     idx = []
     for i, ch in enumerate(text):
         if ch.isalnum():
-            chars.append(ch.lower())
-            idx.append(i)
+            lower = ch.lower()
+            chars.append(lower)
+            idx.extend([i] * len(lower))
     return "".join(chars), idx
 
 
@@ -80,42 +81,51 @@ def find_quote(page_text: str, quote: str) -> dict:
     q = normalize_text(quote).strip()
     if not q:
         return {"found": False, "match": "empty", "coverage": 0.0}
-    # 1) exact on canonical text
-    pos = page_text.find(q)
-    if pos >= 0:
-        return {"found": True, "start": pos, "end": pos + len(q),
-                "match": "exact", "coverage": 1.0}
-    # 2) squeezed match (hyphenation, line breaks, punctuation drift)
-    sq_page, idx = squeeze(page_text)
+    # Preserve punctuation and signs while tolerating whitespace and wrap hyphens.
+    # For Latin words and numbers, require token boundaries.
+    latin_token = r"[A-Za-z0-9_]"
+    left = rf"(?<!{latin_token})" if re.match(latin_token, q[0]) else ""
+    right = rf"(?!{latin_token})" if re.match(latin_token, q[-1]) else ""
+    if q[0].isdigit():
+        left += r"(?<![+\-.<>≤≥])"
+    if q[-1].isdigit():
+        right += r"(?!\.\d)"
+    pieces = []
+    for word in q.split():
+        pieces.append("".join(
+            (r"(?:-\s*\n\s*)?" if i and re.match("[A-Za-z]", word[i - 1])
+             and re.match("[A-Za-z]", letter) else "") + re.escape(letter)
+            for i, letter in enumerate(word)))
+    pattern = r"\s+".join(pieces)
+    pattern = re.compile(left + pattern + right)
+    match = pattern.search(page_text)
+    if match:
+        if pattern.search(page_text, match.start() + 1):
+            return {"found": False, "match": "ambiguous", "coverage": 0.0}
+        return {"found": True, "start": match.start(), "end": match.end(),
+                "match": "exact" if match.group() == q else "squeezed", "coverage": 1.0}
     sq_q, _ = squeeze(q)
     if len(sq_q) < 8:
         return {"found": False, "match": "too_short", "coverage": 0.0}
-    pos = sq_page.find(sq_q)
-    if pos >= 0:
-        start = idx[pos]
-        end = idx[pos + len(sq_q) - 1] + 1
-        return {"found": True, "start": start, "end": end,
-                "match": "squeezed", "coverage": 1.0}
-    # 3) best-containment fallback: quote may be one clause of a long sentence
-    best = _best_partial(page_text, sq_q, idx)
+    sq_page, idx = squeeze(page_text)
+    best = _best_partial(sq_page, sq_q, idx)
     if best:
         return best
     return {"found": False, "match": "none", "coverage": 0.0}
 
 
-def _best_partial(page_text: str, sq_q: str, idx: list) -> dict | None:
+def _best_partial(sq_page: str, sq_q: str, idx: list) -> dict | None:
     """Longest prefix of the quote that occurs verbatim; report coverage.
     This is how a *wrong* quote is diagnosed instead of silently accepted."""
     lo, hi = max(12, len(sq_q) // 3), len(sq_q)
     while hi - lo > 6:
         mid = (lo + hi) // 2
-        if squeeze(page_text)[0].find(sq_q[:mid]) >= 0:
+        if sq_q[:mid] in sq_page:
             lo = mid
         else:
             hi = mid
     if lo < 12:
         return None
-    sq_page, _ = squeeze(page_text)
     pos = sq_page.find(sq_q[:lo])
     if pos < 0:
         return None

@@ -3,10 +3,10 @@ name: nanopub-reader
 description: Read a scientific paper (PDF or plain text) and return atomic, individually checkable claims, each bound to the minimal verbatim evidence span with a reversible page/character locator, full provenance, and a machine-readable nanopublication export (JSON-LD / TriG / CSV). Use when a task asks to decompose a paper's conclusions into claims, to attach evidence and provenance to each claim, to audit whether a quoted span really supports a statement, or to export claims in nanopublication form. Deterministic scripts verify every quote; the model only reads and judges.
 license: MIT
 metadata:
-  version: "1.2.0"
-  method: atomic-decomposition-v2
+  version: "1.3.0"
+  method: atomic-decomposition-v3
   schema: np-reader/result/1.0
-  updated: "2026-11-30"
+  updated: "2026-12-01"
 ---
 
 # Nanopub Reader
@@ -92,7 +92,7 @@ python scripts/np_run.py --case /input/case.json \
 | 结论散在两句、彼此依赖 | 两句都收，`minimal_span` 会记录可缩到哪一句 |
 | 找不到支持片段 | **不写这条 claim**；写进 `boundaries.not_reported`，附上你搜过的关键词 |
 
-重复引文提交精确 anchor。在 doc.json 的同页字符区间逐字回放；只给 page_hint 时，查找限于指定页。如果一条结论依赖限定条件或多项数值，缩短引文后重新核对这些信息。
+引文录入保留负号、小数点、比较符和单位。匹配仅容许排版空白及行末断词差异。重复引文提交精确 anchor。在 doc.json 的同页字符区间逐字回放；只给 page_hint 时，查找限于指定页。如果一条结论依赖限定条件或多项数值，缩短引文后重新核对这些信息。
 
 定位格式统一为 `p{页}:c{起}-{止}`（规范文本字符偏移），另附 `block_id` / `sentence_ids` / `section` / `bbox`，可逆：`doc.json.pages[p-1].text[start:end]` 必然等于 `quote`。
 
@@ -119,7 +119,7 @@ error 会让该条 `status=partial`；warn 保留但记账；info 只提示。
 | `SUBJECT_CONFUSION` | warn | 断言主语与片段主语重合 < 50% | 用片段里的主语重述 |
 | `CITATION_AS_EVIDENCE` | warn | 背景段落被当作本文结论 | 标 `asserts_own_result: false` |
 | `OWN_RESULT_FROM_BACKGROUND` | warn | 同上，在 validate 阶段再查一次 | 同上 |
-| `DUPLICATE_CLAIM` | warn | 文本+关系+条件完全相同 | 合并证据 |
+| `DUPLICATE_CLAIM` | warn | 断言、实体角色、极性、条件和数值单位一致 | 合并证据 |
 | `CLAIM_CONFLICT` | warn | 同主体/关系/客体但极性或数值不同 | 用 conditions 区分，或回原文裁决 |
 | `PROVENANCE_INCOMPLETE` | warn | 缺 title/year/sha256 等 | 从首页或 case.json 补 |
 
@@ -158,7 +158,7 @@ error 会让该条 `status=partial`；warn 保留但记账；info 只提示。
 | 找不到支持片段 | claim 保留，`binding_status=unbound`，进 `boundaries.not_reported`，**不编造引文** |
 | 断言与证据冲突 | `support=contradicts` + `CLAIM_CONFLICT`，两条都留 |
 | 字段缺失 | `PROVENANCE_INCOMPLETE`，缺什么写什么，不用默认值填 |
-| 一个 case 多个材料 | 取第一个存在的，其余路径写入 `run.notes` |
+| 一个 case 多个材料 | 按 source_id 分别核对引文，来源和处理状态写入 `result.json.sources` |
 
 ---
 
@@ -185,7 +185,7 @@ python scripts/np_selfcheck.py     # 29 项断言，全过才退出 0
 
 ## 11. 版本与维护
 
-- 版本 `1.1.0`；方法版本 `atomic-decomposition-v2`（`np_common.METHOD_VERSION`）；结果 schema `np-reader/result/1.0`。
+- 版本 `1.3.0`；方法版本 `atomic-decomposition-v3`（`np_common.METHOD_VERSION`）；结果 schema `np-reader/result/1.0`。
 - `nanopub_id` = `sha256(规范断言及其条件、数值、来源标识和方法版本的 JSON 编码)` 前 24 位，同一断言在同一来源上重复运行得到同一 ID，可用于去重与增量合并。
 - 改匹配语义或打分公式必须同时升 `METHOD_VERSION`，否则历史 ID 会漂移。
 - 词表、schema、字段字典、维护流程：`references/maintenance.md`。

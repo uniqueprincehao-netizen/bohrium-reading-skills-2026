@@ -22,12 +22,12 @@
 
 | 级别 | 做法 | 结果 |
 |-|-|-|
-| exact | 规范化引文在页面文本中直接 `find` | `match=exact`，覆盖率 1.0 |
-| squeezed | 双方去掉所有非字母数字并小写，在索引映射上 `find`，再映射回规范偏移 | `match=squeezed`，覆盖率 1.0，分数 −0.02 |
-| partial | 二分求引文的**最长可匹配前缀**，给出覆盖率与候选片段位置 | `EVIDENCE_PARTIAL_MATCH`（error），并附候选片段上下文 |
+| exact | 规范化引文在页面上逐字匹配且位置唯一 | `match=exact`，覆盖率 1.0 |
+| squeezed | 允许空白和行末断词差异，同时核对引文的标点、数值和符号 | `match=squeezed`，覆盖率 1.0，分数 −0.02 |
+| partial | 从去标点的文本中寻找可匹配前缀，给出覆盖率与候选片段位置 | `EVIDENCE_PARTIAL_MATCH`（error），并附候选片段上下文 |
 | none | 以上皆失败 | `EVIDENCE_NOT_FOUND`（error），不产生 evidence 条目 |
 
-压缩匹配是的核心技巧：它对连字符、换行、标点差异、空格宽度全部免疫，同时通过索引映射保住精确字符偏移，因此"宽松匹配"不会牺牲可逆性。
+有效证据的字符偏移可在 doc.json 逐字回放。多个位置均匹配时，需要提供精确 anchor。部分匹配用于人工复核。
 
 ---
 
@@ -64,7 +64,7 @@
 - **范围**：两组标记分开处理。人群/情境类（in mice、in vitro、among patients、n = 48）缺失 → `SCOPE_LOST`（warn）；对象分区类（in the provenance graph、in object position）在片段中出现 ≥2 个而断言一个都没点名 → `SCOPE_PARTITION_UNSTATED`（info）。
 - **主体混淆**：断言主语内容词与片段词集（含复数折叠与连字符折叠）重合 < 50% → `SUBJECT_CONFUSION`。
 - **引用当证据**：证据在 introduction/related work 且 `asserts_own_result` 为真 → `CITATION_AS_EVIDENCE`；validate 阶段再以 `OWN_RESULT_FROM_BACKGROUND` 复查一次（两处独立触发，避免只在一处漏掉）。
-- **重复**：键 = (规范化 claim_text, relation, 排序后的 conditions)。只有三者全同才算重复；同一句话配不同条件是不同的断言。重复项被丢弃并在 `quality.dropped_duplicates` 与 `DUPLICATE_CLAIM` 里各记一次。
+- **重复**：核对断言文本、实体角色、关系、条件、极性和数值单位。选取有支持证据的记录，合入其他有效且位置不同的引文。合并经过记录在 `quality.dropped_duplicates` 与 `DUPLICATE_CLAIM` 里各记一次。
 - **冲突**：同 (subject, relation, object) 组内出现不同极性或不同数值集合 → `CLAIM_CONFLICT`，两条都保留（不做仲裁，原文可能真的给了两个条件下的两个值）。
 
 ---

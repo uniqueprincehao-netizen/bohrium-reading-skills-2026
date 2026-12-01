@@ -355,26 +355,31 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
             if str(number) in duplicate_numbers:
                 log["errors"].append(f"文末编号 {number} 重复，保留该编号等待确认")
                 continue
-            best, bs = None, 0.0
-            for r in (lib_pre or lib):
-                s = 0.0
-                if ent.get("doi") and r.get("doi") and ent["doi"] == r["doi"]:
-                    s = 1.0
+            ent = C.make_ref(ent, i, source="manuscript")
+            doi = ent["doi"]
+            author = C.first_author_surname(ent).casefold()
+            ranked = {}
+            for record in lib_pre:
+                if doi:
+                    score = 1.0 if doi == C.norm_doi(record.get("doi")) else 0.0
                 else:
-                    s = R.title_sim(ent.get("title", ""), r.get("title", ""))
-                    if ent.get("year") and r.get("year") and str(ent["year"]) == str(r["year"]):
-                        s += 0.05
-                if s > bs:
-                    best, bs = r, s
-            # positional fallback: the list usually follows library order
-            if bs < 0.85 and lib_pre and i - 1 < len(lib_pre):
-                p = lib_pre[i - 1]
-                ps = R.title_sim(ent.get("title", ""), p.get("title", ""))
-                if ps > bs:
-                    best, bs = p, ps
-            if best is not None and bs >= 0.62:
-                num2key[number] = final_key_of_old.get(best["key"], best["key"])
-                num_assume = "matched_by_title"
+                    similarity = R.title_sim(ent.get("title", ""), record.get("title", ""))
+                    if similarity < 0.62:
+                        continue
+                    score = similarity
+                    for field in ("year", "volume", "pages"):
+                        if ent.get(field) and str(ent[field]) == str(record.get(field)):
+                            score += 0.05
+                    if author and author == C.first_author_surname(record).casefold():
+                        score += 0.05
+                if score:
+                    key = final_key_of_old[record["key"]]
+                    ranked[key] = max(ranked.get(key, 0.0), round(score, 6))
+            best_score = max(ranked.values(), default=0)
+            matches = [key for key, score in ranked.items() if score == best_score]
+            if len(matches) == 1:
+                num2key[number] = matches[0]
+                num_assume = "matched_by_doi_or_bibliography"
             else:
                 log["assumptions"].append({
                     "item": f"文末编号 {number} 映射",

@@ -56,16 +56,16 @@ def compare_pair(a, b):
     sim = title_sim(ta, tb)
     shared = len(set(tokenize(ta)) & set(tokenize(tb)))
 
-    if SIBLING_HINT.search(ta) or SIBLING_HINT.search(tb):
-        if norm_title(ta) != norm_title(tb):
-            return "keep", 0.0, "题名含分篇/续篇标识，判为不同文献", ["sibling_version"]
-
     if da and db:
         if da == db:
             return "merge", 0.99, "DOI 完全一致", []
         return "keep", 0.0, "DOI 不同，判为不同文献", ["doi_conflict"]
 
-    same_author = bool(sa and sb and (sa == sb or sa in sb or sb in sa))
+    if SIBLING_HINT.search(ta) or SIBLING_HINT.search(tb):
+        if norm_title(ta) != norm_title(tb):
+            return "keep", 0.0, "题名含分篇/续篇标识，判为不同文献", ["sibling_version"]
+
+    same_author = bool(sa and sa == sb)
     same_year = bool(ya and yb and ya == yb)
     near_year = bool(ya and yb and abs(ya - yb) <= 2)
     is_preprint = (PREPRINT_HINT.search(a.get("container", "")) or
@@ -90,7 +90,7 @@ def compare_pair(a, b):
             pa and pa == pb and sim < 0.5):
         return "merge", 0.76, "中英文题名但卷、期、页、年完全一致，判为同源双语著录", ["cross_language"]
     if sim >= 0.96 and not same_author and same_year:
-        return "merge", 0.70, f"题名几乎相同（{sim:.2f}）且年份一致，作者字段疑似缺失", []
+        return "review", 0.70, f"题名与年份相近，第一作者缺失或不一致（题名相似度 {sim:.2f}）", ["author_unconfirmed"]
     if sim >= 0.90 and same_author and ya and yb and abs(ya - yb) > 2:
         return "keep", 0.0, "题名相似但年份相差较大，判为不同文献", ["year_gap"]
     if same_author and same_year and sim >= 0.60:
@@ -108,27 +108,54 @@ def dedup(lib, cfg=None):
             x = parent[x]
         return x
 
-    decisions = []
+    decisions, candidates, incompatible = [], [], set()
+    members_by_root = {i: {i} for i in range(n)}
+    strongest = {}
     for i in range(n):
         for j in range(i + 1, n):
-            action, conf, basis, flags = compare_pair(lib[i], lib[j])
+            action, confidence, basis, flags = compare_pair(lib[i], lib[j])
+            if action == "none":
+                continue
+            record = {"a": lib[i]["key"], "b": lib[j]["key"],
+                      "a_title": lib[i].get("title"), "b_title": lib[j].get("title"),
+                      "confidence": confidence, "basis": basis, "flags": flags,
+                      "decision": "keep_separate" if action == "keep" else action}
             if action == "merge":
-                ri, rj = find(i), find(j)
-                if ri != rj:
-                    parent[rj] = ri
-                    decisions.append({
-                        "a": lib[i]["key"], "b": lib[j]["key"],
-                        "a_title": lib[i].get("title"), "b_title": lib[j].get("title"),
-                        "confidence": conf, "basis": basis, "flags": flags,
-                        "decision": "merge",
-                    })
-            elif action in ("keep", "review"):
-                decisions.append({
-                    "a": lib[i]["key"], "b": lib[j]["key"],
-                    "a_title": lib[i].get("title"), "b_title": lib[j].get("title"),
-                    "confidence": conf, "basis": basis, "flags": flags,
-                    "decision": "review" if action == "review" else "keep_separate",
-                })
+                candidates.append((i, j, record))
+                for source, match in ((i, j), (j, i)):
+                    score, matches = strongest.get(source, (0, set()))
+                    if confidence > score:
+                        strongest[source] = (confidence, {match})
+                    elif confidence == score:
+                        matches.add(match)
+            else:
+                decisions.append(record)
+                if action == "keep":
+                    incompatible.add((i, j))
+    ambiguous = {}
+    for index, (_, matches) in strongest.items():
+        distinct = next(((a, b) for a in sorted(matches) for b in sorted(matches)
+                         if (a, b) in incompatible), None)
+        if distinct:
+            ambiguous[index] = distinct
+
+    for i, j, record in sorted(candidates, key=lambda item: -item[2]["confidence"]):
+        left, right = find(i), find(j)
+        if left == right:
+            continue
+        conflict = (ambiguous.get(i) or ambiguous.get(j)) if record["confidence"] < 0.99 else None
+        conflict = conflict or next(((a, b) for a in sorted(members_by_root[left])
+                         for b in sorted(members_by_root[right])
+                         if (min(a, b), max(a, b)) in incompatible), None)
+        if conflict:
+            blocked_a, blocked_b = (lib[k]["key"] for k in conflict)
+            record["decision"] = "review"
+            record["flags"] = [*record["flags"], "group_conflict"]
+            record["basis"] += f"。候选存在身份冲突：{blocked_a} 与 {blocked_b} 已判为不同文献，须核实后再合并。"
+        else:
+            parent[right] = left
+            members_by_root[left].update(members_by_root.pop(right))
+        decisions.append(record)
 
     groups = {}
     for i in range(n):

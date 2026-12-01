@@ -2,56 +2,72 @@
 import argparse
 import hashlib
 import re
+import subprocess
+import xml.etree.ElementTree as ET
+from zipfile import BadZipFile
 from pathlib import Path
-from source import contract, digest, discover, paragraphs, read, save
+from source import contract, digest, discover, paragraphs, read, save, source_records
 from query import execute_queries, align_entities
 
 
 def collect(args, case):
     catalog = {}
-    files, issues = [], []
-    manifest_path = args.input / "corpus-manifest.json"
-    manifest = read(manifest_path) if manifest_path.is_file() else []
-    entries = manifest.get("sources", manifest.get("documents", [])) if isinstance(manifest, dict) else manifest
-    if isinstance(entries, dict):
-        entries = list(entries.values())
-    by_name = {entry.get("path"): entry for entry in entries if isinstance(entry, dict)}
-    used_dois, used_content = set(), set()
+    issues = []
+    records = source_records(args.input, case)
+    seen_ids = set()
+    indexed_versions = {}
+    source_versions = []
+    alternates = []
     for spec in args.paper:
         sid, sep, name = spec.partition("=")
-        if not sep or not name or sid in catalog:
+        if not sep or not sid or not name or sid in seen_ids:
             raise ValueError("Each --paper requires a distinct SOURCE=relative/path")
-        meta = by_name.get(name, {})
-        doi = str(meta.get("doi") or "").casefold().strip().removeprefix("https://doi.org/").removeprefix("doi:")
+        seen_ids.add(sid)
         path = args.input / name
-        file_hash = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
-        if (doi and doi in used_dois) or (file_hash and file_hash in used_content):
-            continue
-        files.append({**meta, "source_id": sid, "path": name, "observed_sha256": file_hash})
-        catalog[sid] = {}
+        meta = records.get(path.resolve(), {})
+        doi = str(meta.get("doi") or "").casefold().strip().removeprefix("https://doi.org/").removeprefix("doi:")
+        record = {**meta, "source_id": sid, "path": name, "observed_sha256": None}
+        entries = {}
         try:
-            for loc, text in paragraphs(args.input / name):
+            file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+            record["observed_sha256"] = file_hash
+            expected = str(meta.get("sha256") or "").removeprefix("sha256:").lower()
+            if expected and file_hash != expected:
+                issues.append(f"{name}: SHA-256 differs from the source manifest")
+            for locator, text in paragraphs(path):
                 if not text.strip():
                     continue
-                if loc in catalog[sid]:
-                    issues.append(f"{sid}: repeated locator {loc}; review source")
+                if locator in entries:
+                    issues.append(f"{sid}: repeated locator {locator}; review source")
                     continue
-                catalog[sid][loc] = text
-        except Exception as exc:
+                entries[locator] = text
+        except (OSError, ValueError, RuntimeError, ImportError, subprocess.SubprocessError,
+                ET.ParseError, BadZipFile) as exc:
             issues.append(f"{name}: {exc}")
-        if not catalog[sid]:
+        if not entries:
             issues.append(f"{sid}: no readable paragraphs")
-        else:
-            if doi:
-                used_dois.add(doi)
-            if file_hash:
-                used_content.add(file_hash)
-        expected = str(meta.get("sha256") or "").removeprefix("sha256:").lower()
-        if expected and file_hash and file_hash != expected:
-            issues.append(f"{name}: SHA-256 differs from the source manifest")
-    if len([s for s in catalog.values() if s]) < 2:
+            source_versions.append({**record, "status": "unreadable"})
+            continue
+        identity = ("doi", doi) if doi else ("sha256", file_hash)
+        if file_hash in indexed_versions:
+            alternates.append(({**record, "status": "duplicate_file"}, indexed_versions[file_hash]))
+            continue
+        indexed_versions[file_hash] = identity
+        length = sum(map(len, entries.values()))
+        if identity in catalog:
+            old_record, _, old_length = catalog[identity]
+            if length <= old_length:
+                alternates.append(({**record, "status": "alternate"}, identity))
+                continue
+            alternates.append(({**old_record, "status": "alternate"}, identity))
+        catalog[identity] = (record, entries, length)
+    source_versions.extend({**record, "selected_source_id": catalog[identity][0]["source_id"]}
+                           for record, identity in alternates)
+    files = [record for record, _, _ in catalog.values()]
+    catalog = {record["source_id"]: entries for record, entries, _ in catalog.values()}
+    if len(catalog) < 2:
         issues.append("Cross-paper comparison needs two independently identifiable papers")
-    save(args.work / "passages.json", {"case_id": case["case_id"], "files": files, "corpus": catalog, "issues": issues})
+    save(args.work / "passages.json", {"case_id": case["case_id"], "files": files, "corpus": catalog, "issues": issues, "source_versions": source_versions})
     if not (args.work / "claims.json").exists():
         save(args.work / "claims.json", {"claims": [], "alignments": [], "questions": [], "fields": {}})
 
@@ -169,6 +185,7 @@ def compile_graph(args, case):
               "alignment_decisions": aliases, "uncertainty": gaps, "evidence": [e["evidence"] for e in edges.values()],
               "change_records": changes}
     result["query_results"] = answers
+    result["source_versions"] = book.get("source_versions", [])
     result["conflicts"] = conflicts
     result["artifacts"] = {"graph": "graph.json", "query_results": "queries.json"}
     result = contract(result, case, draft.get("fields", {}))

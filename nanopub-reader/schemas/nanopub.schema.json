@@ -57,7 +57,7 @@
       "prov:used": "source paper IRI",
       "prov:endedAtTime": "ISO 8601 UTC",
       "prov:wasAssociatedWith": "\"nanopub-reader <version>\"",
-      "npr:method": "atomic-decomposition-v2",
+      "npr:method": "atomic-decomposition-v3",
       "npr:sourceTextHash": "sha256 of the extracted full text",
       "npr:fileSha256": "sha256 of the PDF file",
       "npr:arxivId": "arXiv identifier when present"

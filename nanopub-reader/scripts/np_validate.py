@@ -246,25 +246,51 @@ def _hedges():
     return _H
 
 
-def full_key(c):
-    """Two claims are duplicates only when text *and* qualification agree:
-    same sentence with a different condition is a different claim."""
-    return (C.canon_key(c.get("claim_text") or ""), c.get("relation"),
-            tuple(sorted(c.get("conditions") or [])))
+def full_key(claim):
+    """Keep assertions with different entity roles or measured quantities separate."""
+    def normalize(text):
+        return " ".join(C.normalize_text(text or "").casefold().split())
+
+    quantities = tuple(sorted((str(q.get("comparator") or "="), str(q.get("value")),
+                               str(q.get("unit") or "")) for q in claim.get("quantities") or []))
+    return (normalize(claim.get("claim_text")),
+            claim.get("relation"), normalize(claim.get("subject")), normalize(claim.get("object")),
+            tuple(sorted(normalize(c) for c in claim.get("conditions") or [])),
+            claim.get("polarity", "positive"),
+            claim.get("claim_type"), claim.get("asserts_own_result", True), quantities)
 
 
 def dedupe(claims):
-    out, dropped = [], []
-    seen = {}
-    for c in claims:
-        k = full_key(c)
-        if k[0] and k in seen:
-            dropped.append({"claim_id": c["claim_id"], "kept": seen[k],
-                            "reason": "identical canonical text"})
-            continue
-        seen[k] = c["claim_id"]
-        out.append(c)
-    return out, dropped
+    groups = {}
+    for claim in claims:
+        key = full_key(claim)
+        groups.setdefault(key if key[0] else (claim["claim_id"],), []).append(claim)
+    kept, dropped = [], []
+    for group in groups.values():
+        winner = max(group, key=lambda row: (
+            any(e.get("support") == "supports" for e in row.get("evidence", []))
+            and not any(i.get("severity") == "error" for i in row.get("issues", [])),
+            max((e.get("support_score", 0) for e in row.get("evidence", [])), default=0)))
+        winner = dict(winner, evidence=list(winner.get("evidence") or []))
+        spans = {(e["locator"]["page"], e["locator"]["char_start"], e["locator"]["char_end"])
+                 for e in winner["evidence"]}
+        for row in group:
+            if row["claim_id"] == winner["claim_id"]:
+                continue
+            added = 0
+            if not any(i.get("severity") == "error" for i in row.get("issues", [])):
+                for evidence in row.get("evidence", []):
+                    loc = evidence["locator"]
+                    key = (loc["page"], loc["char_start"], loc["char_end"])
+                    if evidence.get("support") == "supports" and key not in spans:
+                        spans.add(key)
+                        added += 1
+                        winner["evidence"].append(dict(evidence, evidence_id=f"{winner['claim_id']}-merged-{len(spans)}"))
+            dropped.append({"claim_id": row["claim_id"], "kept": winner["claim_id"],
+                            "reason": "same assertion, roles, polarity, conditions and quantities",
+                            "evidence_added": added, "original_issues": row.get("issues", [])})
+        kept.append(winner)
+    return kept, dropped
 
 
 def summarize(claims, issues):
@@ -305,7 +331,7 @@ def main(argv=None):
     for d in dropped:
         issues.append({"claim_id": d["claim_id"], "code": "DUPLICATE_CLAIM",
                        "severity": "warn",
-                       "message": f"dropped: identical canonical text to {d['kept']}",
+                       "message": f"Merged repeated assertion into {d['kept']}",
                        "basis": d,
                        "suggested_fix": "keep one claim and merge any extra evidence"})
     data["claims"] = claims

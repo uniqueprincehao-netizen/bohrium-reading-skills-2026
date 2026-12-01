@@ -44,19 +44,26 @@ def paragraphs(path):
     elif ext == ".json":
         def walk(value, pointer):
             if isinstance(value, dict):
-                text = next((value[k] for k in ("text", "paragraph_text", "paragraph", "content") if isinstance(value.get(k), str)), None)
-                if text:
-                    yield str(value.get("paragraph_id") or value.get("jats_id") or value.get("id") or pointer), text
+                for key in ("paragraphs", "sections", "body", "passages"):
+                    if isinstance(value.get(key), (dict, list)):
+                        rows = list(walk(value[key], f"{pointer}/{key}"))
+                        if any(text.strip() for _, text in rows):
+                            yield from rows
+                            return
+                text = next((value[k] for k in ("paragraph_text", "paragraph", "body", "text", "content")
+                             if isinstance(value.get(k), str) and value[k].strip()), None)
+                if text is not None:
+                    yield str(value.get("paragraph_id") or value.get("jats_id") or value.get("id") or pointer or "/text"), text
                 else:
-                    for k, child in value.items():
+                    for key, child in value.items():
                         if isinstance(child, (list, dict)):
-                            yield from walk(child, f"{pointer}/{k}")
+                            yield from walk(child, f"{pointer}/{key}")
             elif isinstance(value, list):
-                for i, child in enumerate(value):
-                    if isinstance(child, str) and pointer.rsplit("/", 1)[-1] in ("paragraphs", "body"):
-                        yield f"{pointer}/{i}", child
+                for index, child in enumerate(value):
+                    if isinstance(child, str) and pointer.rsplit("/", 1)[-1] in ("paragraphs", "body", "passages"):
+                        yield f"{pointer}/{index}", child
                     else:
-                        yield from walk(child, f"{pointer}/{i}")
+                        yield from walk(child, f"{pointer}/{index}")
         yield from walk(read(path), "")
     else:
         if ext == ".pdf":
@@ -75,6 +82,34 @@ def paragraphs(path):
             for i, block in enumerate(re.split(r"\n\s*\n", text.strip()), 1):
                 if block.strip():
                     yield (f"p{page} ¶{i}" if ext == ".pdf" else f"¶{i}"), block.strip()
+
+
+def source_records(root, case):
+    """Index file declarations with metadata, independent of the CLI's source aliases."""
+    records = {}
+
+    def collect(value):
+        if isinstance(value, list):
+            for item in value:
+                collect(item)
+        elif isinstance(value, dict):
+            name = next((value[key] for key in ("local_path", "path", "file", "filename")
+                         if isinstance(value.get(key), str) and value[key]), None)
+            if name:
+                path = (root / name).resolve()
+                records.setdefault(path, {}).update({k: v for k, v in value.items() if v not in (None, "")})
+            else:
+                for child in value.values():
+                    if isinstance(child, (dict, list)):
+                        collect(child)
+
+    for key in ("papers", "materials", "files", "sources", "inputs"):
+        collect(case.get(key))
+    manifest = root / "corpus-manifest.json"
+    if manifest.is_file():
+        raw = read(manifest)
+        collect(raw.get("sources", raw.get("documents", raw)) if isinstance(raw, dict) else raw)
+    return records
 
 
 def discover(root, case):
@@ -109,8 +144,15 @@ def discover(root, case):
         for path in sorted(root.rglob("*")):
             if path.is_file():
                 visit(path.relative_to(root).as_posix())
-    specs, used = [], set()
+    specs, used, seen_paths = [], set(), set()
+    records = source_records(root, case)
     for path, preferred in paths.items():
+        identity = (root / path).resolve()
+        if identity in seen_paths:
+            continue
+        seen_paths.add(identity)
+        record = records.get(identity, {})
+        preferred = record.get("source_id") or record.get("paper_id") or preferred
         sid = str(preferred or f"S{len(specs) + 1}")
         if sid in used or "=" in sid:
             sid = f"S{len(specs) + 1}"
