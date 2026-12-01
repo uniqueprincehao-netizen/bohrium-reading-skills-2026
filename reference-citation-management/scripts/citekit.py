@@ -224,6 +224,22 @@ def render_docx_pdf(docx_path):
     return str(target)
 
 
+def save_result(out_dir, result):
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as stage:
+        path = Path(stage) / "result.json"
+        path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        os.replace(path, out / path.name)
+
+
+def read_case(input_path):
+    case = json.loads(Path(input_path).read_text(encoding="utf-8-sig"))
+    if not isinstance(case, dict):
+        raise ValueError("case.json must contain a JSON object")
+    return case
+
+
 def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
                  claim_min=0.24, merge_span=True, max_per=2, online=False,
                  verbose=False, fields_path=None):
@@ -236,8 +252,7 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
 
     case, base_dir, case_id = {}, os.path.dirname(os.path.abspath(input_path)), ""
     try:
-        with open(input_path, "r", encoding="utf-8", errors="replace") as f:
-            case = json.load(f)
+        case = read_case(input_path)
         case_id = str(case.get("case_id") or case.get("id") or case.get("caseId") or
                       os.path.splitext(os.path.basename(input_path))[0])
     except Exception as e:
@@ -245,6 +260,12 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
         case = {}
         case_id = os.path.splitext(os.path.basename(str(input_path)))[0]
     step("load_case", case_id=case_id, keys=list(case.keys())[:40])
+
+    contract, _ = _first(case, CONTRACT_KEYS)
+    initial = dict.fromkeys(R._contract_fields(contract))
+    initial.update(case_id=case_id, status="partial", sources=[],
+                   uncertainty=[{"type": "in_progress", "detail": "引用材料整理与核验尚未完成"}])
+    save_result(out_dir, initial)
 
     task = read_task(case, base_dir, input_path)
     req = detect_requirements(task, case)
@@ -561,20 +582,18 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
         "artifacts": {k: v for k, v in paths.items() if v},
         "summary": _summary_text(lib, ref_entries, plan, gaps, ver, decisions),
     }
-    contract, _ = _first(case, CONTRACT_KEYS)
-    overrides = json.loads(Path(fields_path).read_text(encoding="utf-8-sig")) if fields_path else {}
-    if not isinstance(overrides, dict):
-        raise ValueError("--fields must be a JSON object")
+    overrides = {}
+    if fields_path:
+        try:
+            overrides = read_case(fields_path)
+        except (OSError, ValueError) as exc:
+            if canonical["status"] == "complete":
+                canonical["status"] = "partial"
+            canonical["uncertainty"].append({"type": "field_values_unreadable", "detail": str(exc)})
     echo, unmapped = R.map_contract(contract, canonical, overrides)
     if unmapped and canonical["status"] == "complete":
         canonical["status"] = "partial"
         echo, unmapped = R.map_contract(contract, canonical, overrides)
-    # Keep the echo for older consumers and expose the requested top-level fields.
-    for field, value in echo.items():
-        if field in overrides and field not in ("case_id", "status"):
-            canonical[field] = value
-        else:
-            canonical.setdefault(field, value)
     canonical["output_contract_fields"] = list(echo.keys())
     canonical["contract_echo"] = echo
     canonical["contract_unmapped"] = unmapped
@@ -583,8 +602,13 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
             "type": "contract_field_unmapped", "fields": unmapped,
             "note": "契约字段未能自动对应到内置结果，已在 contract_echo 中置空"})
 
-    with open(os.path.join(out_dir, "result.json"), "w", encoding="utf-8") as f:
-        json.dump(canonical, f, ensure_ascii=False, indent=2)
+    # Internal diagnostics use the canonical schema until the result is ready.
+    for field, value in echo.items():
+        if field in overrides and field not in ("case_id", "status"):
+            canonical[field] = value
+        else:
+            canonical.setdefault(field, value)
+    save_result(out_dir, canonical)
     with open(os.path.join(out_dir, "citation_plan.json"), "w", encoding="utf-8") as f:
         json.dump(plan, f, ensure_ascii=False, indent=2)
     with open(os.path.join(out_dir, "dedup_report.md"), "w", encoding="utf-8") as f:
@@ -666,8 +690,7 @@ def _changes_md(changes):
 # --------------------------------------------------------------------------
 
 def inspect(input_path):
-    with open(input_path, "r", encoding="utf-8", errors="replace") as f:
-        case = json.load(f)
+    case = read_case(input_path)
     base = os.path.dirname(os.path.abspath(input_path))
     ms, mkey, msrc = resolve_manuscript(case, base)
     lib_raw, lkey = resolve_library(case, base)
@@ -824,7 +847,7 @@ def main(argv=None):
         return 0
     if a.cmd == "format":
         base = os.path.dirname(os.path.abspath(a.input))
-        case = json.load(open(a.input, encoding="utf-8"))
+        case = read_case(a.input)
         lib_raw, _ = resolve_library(case, base)
         lib, meta = C.load_library(lib_raw, base)
         lib, km, _ = R.dedup(lib)
@@ -847,7 +870,7 @@ def main(argv=None):
                                     a.max_per_sentence, a.online, fields_path=a.fields)
             if not a.quiet:
                 brief = {k: res[k] for k in ("case_id", "status", "summary")}
-                brief["artifacts"] = list(res["artifacts"].keys())
+                brief["artifacts"] = res["artifacts"]
                 brief["contract_unmapped"] = res.get("contract_unmapped")
                 print(json.dumps(brief, ensure_ascii=False, indent=2))
             return 0 if res["status"] in ("complete", "partial") else 2
@@ -855,11 +878,17 @@ def main(argv=None):
             err = {"status": "failed", "error": f"{type(e).__name__}: {e}",
                    "trace": traceback.format_exc()[-2000:]}
             try:
-                os.makedirs(a.out, exist_ok=True)
-                with open(os.path.join(a.out, "result.json"), "w", encoding="utf-8") as f:
-                    json.dump({"case_id": os.path.basename(a.input), **err}, f,
-                              ensure_ascii=False, indent=2)
-            except Exception:
+                path = Path(a.out) / "result.json"
+                result = read_case(path) if path.is_file() else {}
+                result.setdefault("case_id", Path(a.input).stem)
+                if "run_error" not in result and result.get("uncertainty") == [
+                    {"type": "in_progress", "detail": "引用材料整理与核验尚未完成"}
+                ]:
+                    result["status"] = "failed"
+                result.setdefault("status", "failed")
+                result["run_error"] = err["error"]
+                save_result(a.out, result)
+            except (OSError, ValueError, TypeError):
                 pass
             print(json.dumps(err, ensure_ascii=False, indent=2))
             return 2
