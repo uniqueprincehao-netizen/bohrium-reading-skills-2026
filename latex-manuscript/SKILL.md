@@ -83,6 +83,8 @@ $LEX deliver /app/work/<case_id> /app/output
 $LEX result /input/case.json /app/work/<case_id> --patch /app/work/<case_id>/patch.json --out /app/output/result.json
 $LEX verify /app/output --case /input/case.json
 ```
+Open the delivered preview PNGs to check tables, formulas and page breaks. If delivery reports that an input changed, rebuild from the edited sources before exporting again.
+
 Write by hand, next to the sources (format in `references/output.md`):
 - **CHANGES.md** — one row per edit: file:line, before → after, why (error id / template rule / task instruction).
 - **SOURCES.md** — fact → where it comes from (file, page/section, line). Numbers, terms, citations.

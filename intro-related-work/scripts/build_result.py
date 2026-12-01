@@ -319,7 +319,11 @@ def build(args) -> int:
     errors = int(counts.get("errors") or 0)
     has_placeholder = bool(re.search(r"\[\[CITE_NEEDED:", draft_text))
     status = "success"
-    has_gap_evidence = bool(gap.get("rendered_sentence")) and gap.get("strength") != "author_judgment"
+    gap_sentence = " ".join(str(gap.get("rendered_sentence") or "").split())
+    has_gap_evidence = (
+        bool(gap_sentence) and gap_sentence in " ".join(draft_text.split())
+        and bool(metrics.get("gap_chain_valid"))
+    )
     bound_contributions = (metrics.get("contributions", 0) > 0 and
                            metrics.get("with_anchor", 0) == metrics.get("contributions"))
     four_parts = all((parts["introduction"], parts["related_work"], has_gap_evidence, bound_contributions))
@@ -377,8 +381,16 @@ def build(args) -> int:
         if status == "success":
             status = ctx["status"] = "partial"
             contract_fields, fields_unknown = resolve_contract(contract, ctx)
+    evidence_files = {}
+    for name in ("evidence_ledger.json", "citation_ledger.json", "comparison_matrix.md",
+                 "gap_derivation.json", "contribution_binding.json", "lint_report.json"):
+        if (work / name).is_file():
+            evidence_files[Path(name).stem] = "evidence/" + name
+    ctx["outputs"]["evidence_files"] = evidence_files
     result = {
         "case_id": case_id,
+        "sources": [{k: m[k] for k in ("name", "path", "pages", "method") if k in m}
+                    for m in manifest.get("materials", [])],
         "status": status,
         "task": manifest.get("plan") or {},
         "outputs": ctx["outputs"],
@@ -402,7 +414,10 @@ def build(args) -> int:
         result.setdefault(k, v)
 
     out.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(work / "draft.md", out / "draft.md")
+    (out / "draft.md").write_text(draft_text, encoding="utf8")
+    (out / "evidence").mkdir(exist_ok=True)
+    for path in evidence_files.values():
+        shutil.copyfile(work / Path(path).name, out / path)
     (out / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "change_log.md").write_text(render_change_log(result), encoding="utf-8")
     (out / "uncertainties.md").write_text(render_uncertainties(result), encoding="utf-8")

@@ -66,7 +66,7 @@ def main() -> int:
         print("  1) 读 work/manifest.json 的 plan 与 materials")
         print("  2) 写 work/evidence_ledger.json（从材料抄事实/数字/图表）")
         print("  3) 写 work/citation_ledger.json（每篇被引工作一行，标 verified）")
-        print("  4) 写 work/comparison_matrix.md（2–3 组，每组 ≥2 篇）")
+        print("  4) 写 work/comparison_matrix.md（分组数量以实际可比材料为准）")
         print("  5) 写 work/gap_derivation.json 与 work/contribution_binding.json")
         print("  6) 写 work/draft.md，然后重跑本命令")
         return 3

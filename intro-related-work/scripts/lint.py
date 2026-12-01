@@ -452,7 +452,8 @@ def check_groups(rep: Report, matrix: Path) -> dict:
     if len(groups) > 3:
         rep.warn("group_too_many", "matrix", f"{len(groups)} 组", "组数 >3 通常退化为逐篇摘要：合并到 2–3 组")
     if total and small == len(groups):
-        rep.error("matrix_no_group", "matrix", f"{len(groups)} 组全部 <2 篇", "没有可比组，Related Work 会退化为罗列")
+        rep.warn("matrix_no_group", "matrix", f"{len(groups)} 组均只有一篇",
+                 "在现有材料范围内按同一比较维度写，说明材料不足造成的限制")
     return {"groups": len(groups), "works": total, "small_groups": small}
 
 
@@ -463,10 +464,11 @@ def check_gap(rep: Report, gap: dict, keys: set[str], draft: str) -> dict:
         rep.error("gap_chain_broken", "gap_derivation.json", ",".join(missing),
                   "空白推导链不完整：缺一项就不是推导，是宣布")
         return {"ok": False, "from_works": 0}
-    fw = [k for k in gap.get("from_works") or [] if k]
+    fw = list(dict.fromkeys(k for k in gap.get("from_works") or [] if k))
     not_in = [k for k in fw if k not in keys]
     if len(fw) < 2:
-        rep.error("gap_from_works", "gap_derivation.json", str(fw), "至少 2 篇已引工作共享该局限，否则无从推导")
+        rep.warn("gap_single_source", "gap_derivation.json", str(fw),
+                 "仅写该文献显示的局限，缩小空白的适用范围，不概括整个领域")
     if not_in:
         rep.error("gap_from_works_unknown", "gap_derivation.json", str(not_in), "这些键不在 citation_ledger 中")
     strength = gap.get("strength")
@@ -481,7 +483,8 @@ def check_gap(rep: Report, gap: dict, keys: set[str], draft: str) -> dict:
             rep.warn("gap_interface_term", "draft", term, "接口词应在 Related Work 末段与空白段各出现一次")
     else:
         rep.warn("gap_interface_missing", "gap_derivation.json", "(空)", "填 interface_term，便于核对两段衔接")
-    return {"ok": True, "from_works": len(fw), "strength": strength}
+    return {"gap_chain_valid": bool(fw) and not not_in and strength == "derived",
+            "from_works": len(fw), "strength": strength}
 
 
 def check_meta(rep: Report, entries: list[dict]) -> dict:

@@ -46,7 +46,7 @@ python <skill>/scripts/mxw.py build \
   --case /input/case.json --task /input/task.md \
   --out /app/output --work /app/work
 
-# 改稿后只跑闸门（不重写正文）
+# 改稿后核对数值及其参数归属。参数用“学习率为 0.001”或“batch_size = 32”等明确写法，检查结果的 expected 和 expected_source 便于回查。
 python <skill>/scripts/mxw.py check --out /app/output --work /app/work
 
 # 改完补 result.json

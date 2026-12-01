@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from . import util
+from . import lexicon, util
 
 # contexts where a numeral is structural, not a reported quantity
 STRUCTURAL_PATTERNS = [
@@ -39,9 +39,27 @@ def _decimals(tok):
     return 0
 
 
+def named_parameters(line):
+    """Find explicit assignments without treating every nearby number as a parameter."""
+    aliases = []
+    for key, spec in lexicon.CANON.items():
+        if spec["kind"] != "num":
+            continue
+        labels = [spec["label_zh"], spec["label_en"], *spec["aliases"]]
+        if key == "train.epochs":
+            labels = [x for x in labels if x.casefold() != "epoch"]
+        aliases.extend((label, key) for label in labels)
+    for label, key in sorted(aliases, key=lambda item: -len(item[0])):
+        pattern = rf"(?<![A-Za-z0-9_.]){re.escape(label)}\s*(?:=|:|：|为|设为|was set to|was)\s*"
+        for match in re.finditer(pattern, line, re.I):
+            yield match.end(), key
+
+
 class Gate:
     def __init__(self, ledger, extra_values=None, derived=None):
-        self.allowed = []           # list of (value, label)
+        self.allowed = []
+        self.params = ledger.params
+        self.conflict_keys = {x.get("key") for x in getattr(ledger, "conflicts", [])}
         for k, rec in ledger.params.items():
             for v in (rec.get("value_num"),):
                 if v is not None:
@@ -73,9 +91,11 @@ class Gate:
             self.allowed.append((float(v), lab))
         self.derived = derived or {}   # value -> formula description
 
-    def match(self, value, token):
+    def match(self, value, token, parameter=None):
         d = _decimals(token)
         for v, lab in self.allowed:
+            if parameter and lab != parameter:
+                continue
             if util.num_equal(value, v, rel=1e-9, abs_tol=1e-12):
                 return lab
             # Round only a displayed decimal, never an integer count or an
@@ -83,7 +103,7 @@ class Gate:
             if "." in token and "e" not in token.lower() and 0 < d <= 8:
                 if round(v, d) == value:
                     return lab
-        for v, formula in self.derived.items():
+        for v, formula in (() if parameter else self.derived.items()):
             if util.num_equal(value, float(v), rel=1e-9):
                 return f"derived:{formula}"
         return None
@@ -98,6 +118,7 @@ class Gate:
             masked = re.sub(r"^\s*\d+\.(?=\s)", lambda m: " " * len(m.group()), masked)
             masked = re.sub(r"\b\d+(?:\.\d+)+(?=\s*中逐条|\s*给出|\s*一并)", lambda m: " " * len(m.group()), masked)
             masked = CITE_BRACKET.sub(lambda m: " " * len(m.group(0)), masked)
+            assignments = dict(named_parameters(masked))
             for m in util.NUM_RE.finditer(masked):
                 tok = m.group("num")
                 pct = bool(m.group("pct"))
@@ -110,7 +131,15 @@ class Gate:
                                         line=lineno, status="structural",
                                         source=source, context=util.clip(line, 120)))
                     continue
-                lab = self.match(val, tok)
+                parameter = assignments.get(m.start())
+                lab = self.match(val, tok, parameter) if parameter not in self.conflict_keys else None
+                if parameter and not lab:
+                    expected = self.params.get(parameter, {})
+                    results.append(dict(token=tok + ("%" if pct else ""), value=val,
+                                        line=lineno, status="unmatched", key=parameter,
+                                        expected=expected.get("value"), expected_source=expected.get("source"),
+                                        source=source, context=util.clip(line, 120)))
+                    continue
                 if lab:
                     results.append(dict(token=tok + ("%" if pct else ""), value=val,
                                         line=lineno, status="matched", key=lab,

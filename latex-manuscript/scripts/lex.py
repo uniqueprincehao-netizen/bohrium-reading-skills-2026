@@ -1293,7 +1293,7 @@ def _pdf_pages_and_text(path):
             m = __import__(mod)
             doc = m.open(p)
             pages = doc.page_count
-            chunks = [doc[i].get_text() for i in range(min(pages, 6))]
+            chunks = [page.get_text() for page in doc]
             doc.close()
             return pages, "\n".join(chunks)
         except Exception:
@@ -1305,13 +1305,13 @@ def _pdf_pages_and_text(path):
         pages = int(m.group(1)) if m else None
         text = ""
         if which("pdftotext"):
-            rc2, out2, _ = run(["pdftotext", "-q", "-l", "6", p, "-"], timeout=60)
+            rc2, out2, _ = run(["pdftotext", "-q", p, "-"], timeout=60)
             if rc2 == 0:
                 text = out2
         if pages:
             return pages, text
     elif which("pdftotext"):
-        rc, out, _ = run(["pdftotext", "-q", "-l", "6", p, "-"], timeout=60)
+        rc, out, _ = run(["pdftotext", "-q", p, "-"], timeout=60)
         if rc == 0:
             return None, out
     # 3. pypdf
@@ -1319,7 +1319,7 @@ def _pdf_pages_and_text(path):
         import pypdf
         reader = pypdf.PdfReader(p)
         pages = len(reader.pages)
-        text = "\n".join((reader.pages[i].extract_text() or "") for i in range(min(pages, 6)))
+        text = "\n".join((reader.pages[i].extract_text() or "") for i in range(pages))
         return pages, text
     except Exception:
         pass
@@ -1910,6 +1910,14 @@ def seed_result(case_path, root, patch_path=None, out_path=None):
                 result["provenance"] = json.loads(read_text(prv))
     dest = Path(out_path) if out_path else Path(root) / "result.json" if root else Path("result.json")
     dest.parent.mkdir(parents=True, exist_ok=True)
+    delivery = dest.parent / "evidence" / "delivery.json"
+    if delivery.is_file():
+        summary = json.loads(read_text(delivery))
+        result["artifacts"]["previews"] = summary.get("previews", [])
+        if summary.get("preview_warning"):
+            result.setdefault("uncertainties", []).append(summary["preview_warning"])
+            if result["status"] in ("complete", "success"):
+                result["status"] = "partial"
     missing = [f["name"] for f in cf["fields"] if not valid_field(f, result)]
     if missing and result["status"] in ("success", "complete"):
         result["status"] = "partial"
@@ -1923,6 +1931,31 @@ def seed_result(case_path, root, patch_path=None, out_path=None):
             "next": "Fill empty_fields from real evidence, then run verify." if missing else "All contract fields populated."}
 
 
+def preview_pdf(pdf, dest):
+    try:
+        import pymupdf
+    except ImportError:
+        try:
+            import fitz as pymupdf
+        except ImportError:
+            if not which("pdftoppm"):
+                return [], "No PyMuPDF or pdftoppm available for PNG previews"
+            dest.mkdir(parents=True, exist_ok=True)
+            rc, _, _ = run(["pdftoppm", "-png", "-r", "100", str(pdf), str(dest / "page")], timeout=90)
+            return (sorted(dest.glob("page-*.png")), "") if rc == 0 else ([], "pdftoppm could not render the PDF")
+    paths = []
+    try:
+        with pymupdf.open(pdf) as document:
+            dest.mkdir(parents=True, exist_ok=True)
+            for i, page in enumerate(document, 1):
+                path = dest / f"page-{i:03}.png"
+                page.get_pixmap(dpi=100, alpha=False).save(str(path))
+                paths.append(path)
+    except (OSError, RuntimeError, ValueError) as exc:
+        return paths, str(exc)
+    return paths, ""
+
+
 def deliver(root, dest):
     """Copy the built project with its relative dependency tree and evidence."""
     src, dest = Path(root).resolve(), Path(dest).resolve()
@@ -1933,10 +1966,12 @@ def deliver(root, dest):
     if not report.is_file():
         return {"ok": False, "error": "Build the project before collecting its artifacts."}
     build_info = json.loads(read_text(report))
-    paths = list(build_info.get("source_hashes") or {})
+    hashes = build_info.get("source_hashes") or {}
+    paths = list(hashes)
     pdf = (build_info.get("pdf") or {}).get("relative_path")
     if pdf:
         paths.append(pdf)
+        hashes = {**hashes, pdf: (build_info.get("provenance") or {}).get("pdf_sha256")}
     paths.extend(n for n in ("CHANGES.md", "SOURCES.md") if (src / n).is_file())
     if not paths:
         return {"ok": False, "error": "No editable files recorded. Rebuild the project."}
@@ -1945,10 +1980,18 @@ def deliver(root, dest):
         target = (dest / rel).resolve()
         if src not in p.parents or dest not in target.parents or not p.is_file():
             return {"ok": False, "error": "Missing or invalid build input", "file": rel}
+        if rel in hashes and hashlib.sha256(p.read_bytes()).hexdigest() != hashes[rel]:
+            return {"ok": False, "error": "Source or PDF changed since build; rebuild before delivery", "file": rel}
+    for rel in paths:
+        target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(p, target)
+        shutil.copy2(src / rel, target)
     shutil.copytree(evidence, dest / "evidence", dirs_exist_ok=True)
-    return {"ok": True, "files": paths, "destination": str(dest)}
+    previews, warning = preview_pdf(dest / pdf, dest / "preview") if pdf else ([], "No compiled PDF")
+    names = [p.relative_to(dest).as_posix() for p in previews]
+    report = {"files": paths, "previews": names, "preview_warning": warning}
+    (dest / "evidence" / "delivery.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return {"ok": True, **report, "destination": str(dest)}
 
 
 def _recorded(uncertainties, pattern):

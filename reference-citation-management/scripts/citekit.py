@@ -67,6 +67,31 @@ def _first(d, keys):
     return None, None
 
 
+def listed_file(case, base_dir, suffixes, preferred):
+    """Resolve one declared file, retaining ambiguity as a missing input."""
+    paths = {}
+    def walk(value, role=""):
+        if isinstance(value, list):
+            for item in value:
+                walk(item, role)
+        elif isinstance(value, dict):
+            label = str(value.get("role") or value.get("type") or role)
+            for key, item in value.items():
+                if key not in ("role", "type", "description", "title"):
+                    walk(item, label if key in ("path", "file", "filename", "local_path") else key)
+        elif isinstance(value, str) and len(value) < 500 and "\n" not in value:
+            path = Path(base_dir, value)
+            if path.suffix.lower() in suffixes and path.is_file() and path.name.lower() not in {"task.md", "readme.md", "case.json"}:
+                exact = any(x in (role + " " + path.stem).lower() for x in preferred)
+                paths[path.resolve()] = max(paths.get(path.resolve(), 0), 2 if exact else 1)
+    for key in ("materials", "inputs", "input_files", "files", "resources"):
+        walk(case.get(key))
+    if not paths:
+        return None
+    winners = [p for p, weight in paths.items() if weight == max(paths.values())]
+    return winners[0] if len(winners) == 1 else None
+
+
 def resolve_manuscript(case, base_dir):
     v, k = _first(case, MS_KEYS)
     if v is None:
@@ -77,7 +102,12 @@ def resolve_manuscript(case, base_dir):
                     base_dir = os.path.join(base_dir, "")
                     break
     if v is None:
-        return "", None, "not_found"
+        path = listed_file(case, base_dir, {".md", ".markdown", ".txt", ".tex", ".docx"},
+                           ("manuscript", "draft", "稿件", "正文"))
+        if path is None:
+            return "", None, "not_found"
+        text, _ = D.read_any(path)
+        return text, "materials", "path:" + os.path.relpath(path, base_dir)
     if isinstance(v, dict):
         v2, _ = _first(v, ("text", "content", "body", "path", "file", "markdown", "md"))
         if isinstance(v2, str):
@@ -105,11 +135,17 @@ def resolve_library(case, base_dir):
                 if v is not None:
                     break
     if v is None:
-        return None, None
+        path = listed_file(case, base_dir, {".bib", ".ris", ".enw", ".json"},
+                           ("bib", "library", "refs", "references", "文献"))
+        if path is None:
+            return None, None
+        v, k = str(path), "materials"
+    if isinstance(v, dict) and isinstance(v.get("path") or v.get("file"), str):
+        v = v.get("path") or v.get("file")
     if isinstance(v, str):
         p = v if os.path.isabs(v) else os.path.join(base_dir, v)
-        if len(v) < 500 and os.path.isfile(p) and not v.strip().startswith(("{", "[")):
-            with open(p, "r", encoding="utf-8", errors="replace") as f:
+        if len(v) < 500 and "\n" not in v and os.path.isfile(p) and not v.strip().startswith(("{", "[")):
+            with open(p, "r", encoding="utf-8-sig", errors="replace") as f:
                 v = f.read()
     return v, k
 
@@ -238,6 +274,9 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
         for line in [b["text"]]:
             r = D.parse_ref_string(line)
             if r and r.get("title"):
+                marker = re.match(r"^\s*(?:[\[［](\d+)[\]］]|(\d+)[.)、])", line)
+                if marker:
+                    r["_number"] = int(marker.group(1) or marker.group(2))
                 parsed_entries.append(r)
     step("parse_manuscript", blocks=len(blocks_all), body=len(body_blocks),
          ref_section_entries=len(parsed_entries))
@@ -288,7 +327,13 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
     # ---- old numbering -> keys ------------------------------------------
     num2key, num_assume = {}, "none"
     if parsed_entries:
+        duplicate_numbers = {n for n, count in _counts(row.get("_number", order)
+                             for order, row in enumerate(parsed_entries, 1)).items() if count > 1}
         for i, ent in enumerate(parsed_entries, 1):
+            number = ent.get("_number", i)
+            if str(number) in duplicate_numbers:
+                log["errors"].append(f"文末编号 {number} 重复，保留该编号等待确认")
+                continue
             best, bs = None, 0.0
             for r in (lib_pre or lib):
                 s = 0.0
@@ -307,11 +352,11 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
                 if ps > bs:
                     best, bs = p, ps
             if best is not None and bs >= 0.62:
-                num2key[i] = final_key_of_old.get(best["key"], best["key"])
+                num2key[number] = final_key_of_old.get(best["key"], best["key"])
                 num_assume = "matched_by_title"
             else:
                 log["assumptions"].append({
-                    "item": f"文末第 {i} 条映射",
+                    "item": f"文末编号 {number} 映射",
                     "assumption": "未能与文献库条目可靠匹配，正文中对应编号保留原样",
                     "impact": "该编号未参与重排",
                 })
