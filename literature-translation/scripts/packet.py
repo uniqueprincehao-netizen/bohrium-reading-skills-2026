@@ -30,6 +30,22 @@ def prepare(args):
         pipe.jdump(args.work / "drafts" / path.name, packet)
 
 
+def read_draft(path, checksum, expected):
+    draft = pipe.jload(path)
+    if not isinstance(draft, dict) or draft.get("batch_sha256") != checksum:
+        raise ValueError("missing draft or changed source batch")
+    rows = draft.get("units")
+    if (not isinstance(rows, list) or len(rows) != len(expected)
+            or any(not isinstance(r, dict) or not isinstance(r.get("unit_id"), str) for r in rows)
+            or {r["unit_id"] for r in rows} != set(expected)):
+        raise ValueError("restore all original unit IDs")
+    for row in rows:
+        uid = row["unit_id"]
+        if row.get("source") != expected[uid]:
+            raise ValueError(f"source changed for {uid}")
+    return rows
+
+
 def deliver(args):
     batches = sorted((args.work / "batches").glob("B[0-9]*.json"))
     if not (args.work / "meta.json").is_file():
@@ -45,22 +61,27 @@ def deliver(args):
             compact[key] = row
     ready = []
     seen = set()
+    skipped = {}
+    problems = []
     for path in batches:
         master = pipe.jload(path)
         checksum = digest(path)
-        draft = pipe.jload(args.work / "drafts" / path.name)
-        if not isinstance(draft, dict) or draft.get("batch_sha256") != checksum:
-            raise SystemExit(f"{path.name}: missing draft or changed source batch")
         expected = {u["unit_id"]: u["source"] for u in master["units"]}
         if master["case_id"] != case_id or any(current_units.get(uid) != source for uid, source in expected.items()):
             raise SystemExit(f"{path.name}: 原文已经更新，请在新的工作目录 prepare 并核对草稿。")
-        rows = draft.get("units", [])
-        if len(rows) != len(expected) or {r["unit_id"] for r in rows} != set(expected):
-            raise SystemExit(f"{path.name}: restore all original unit IDs")
+        try:
+            rows = read_draft(args.work / "drafts" / path.name, checksum, expected)
+            if args.checkpoint and any(not isinstance(row.get("translation", ""), str) for row in rows):
+                raise ValueError("draft includes a non-string translation")
+        except (OSError, ValueError) as exc:
+            if not args.checkpoint:
+                raise SystemExit(f"{path.name}: {exc}") from None
+            skipped.update(expected)
+            problems.append({"type": "draft_unusable", "batch": path.name,
+                             "reason": str(exc), "unit_ids": list(expected)})
+            continue
         for row in rows:
             uid = row["unit_id"]
-            if row.get("source") != expected[uid]:
-                raise SystemExit(f"{path.name}: source changed for {uid}")
             key = (checksum, uid)
             seen.add(key)
             reply = compact.get(key, row)
@@ -77,12 +98,25 @@ def deliver(args):
     # Keep translations from other scoped batches. Blanking a current draft retracts it.
     active = {uid for _, uid in seen}
     dest = args.work / "translations.jsonl"
-    prior = [r for r in pipe.read_jsonl(dest) if r["unit_id"] not in active]
+    prior = []
+    for row in pipe.read_jsonl(dest):
+        uid = row["unit_id"]
+        if uid in active:
+            continue
+        if uid in skipped and row.get("source_hash") != pipe.extract.sha256_text(skipped[uid]):
+            continue
+        prior.append(row)
     with TemporaryDirectory(dir=args.work) as tmp:
         staged = Path(tmp) / dest.name
         pipe.write_jsonl(staged, prior + ready)
         staged.replace(dest)
-    return pipe.cmd_assemble(args.work, args.output, answers=args.answers, fields=args.fields, final=True)
+    if not problems:
+        return pipe.cmd_assemble(args.work, args.output, answers=args.answers, fields=args.fields, final=True)
+    with TemporaryDirectory(dir=args.work) as tmp:
+        report = Path(tmp) / "draft-issues.json"
+        pipe.jdump(report, problems)
+        return pipe.cmd_assemble(args.work, args.output, answers=args.answers, fields=args.fields,
+                                 uncertainty=report, final=True, force_status="partial")
 
 
 def main():
@@ -95,7 +129,9 @@ def main():
     parser.add_argument("--glossary", type=Path)
     parser.add_argument("--answers", type=Path)
     parser.add_argument("--fields", type=Path, help="JSON object of case-specific result fields")
-    parser.add_argument("--replies", type=Path, help="UTF-8 JSONL keyed by batch_sha256 and unit_id")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--replies", type=Path, help="UTF-8 JSONL keyed by batch_sha256 and unit_id")
+    inputs.add_argument("--checkpoint", action="store_true", help="Deliver valid drafts and record unusable batches")
     parser.add_argument("--pages", help="Page range, e.g. 2-5")
     parser.add_argument("--section", action="append")
     parser.add_argument("--include-refs", action="store_true")

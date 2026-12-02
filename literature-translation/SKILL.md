@@ -19,7 +19,9 @@ description: 将科研论文或指定章节译成可回查的逐段双语稿，�
 
 ## 长文分批交付
 
-长文可在工作目录另存一份累计 replies.jsonl，每行写一个 JSON 对象，填写 batch_sha256、unit_id、translation，可加 notes。从当前批次草稿复制指纹与段号。运行 `packet.py deliver --replies /app/work/replies.jsonl` 即可生成目前已译部分；下一批续写同一文件后再次运行。指纹或段号过期时，先回查原文，更新对应条目。重复段号会中止本轮发布。清空草稿译文并移除对应 replies 条目后，该段重新计为待译。
+每完成一批草稿，就运行 `python3 /skills/weekly-skill/scripts/packet.py deliver --checkpoint`。读取 `/app/output/result.json` 确认译文数量、状态和缺口，再继续下一批。草稿截断、缺失或段号不一致时，程序仍会导出其他有效批次，并在 `uncertainty` 标出受影响的批次。修复草稿后继续，临近时限时保留最近一次真实阶段成果。批次指纹和原文不一致的译文须回查，源材料变动后应使用新的工作目录准备。
+
+熟悉 JSONL 的使用者也可选择 `deliver --replies /app/work/replies.jsonl`，每行填写 batch_sha256、unit_id、translation，可加 notes。该入口对全部批次做严格检查。引用与数值核对仍以原文为准。
 
 ## 生成并复核交付物
 
