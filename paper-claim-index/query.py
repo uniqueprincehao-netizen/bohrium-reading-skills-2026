@@ -75,7 +75,7 @@ def execute_queries(nodes, edges, alignments, groups, questions):
         if amb or (kind == "path" and amb_end):
             status = "ambiguous"
             details["candidates"] = amb + amb_end
-        elif kind not in {"path", "neighbors", "compare"} or not isinstance(q.get("term"), str) or not q["term"].strip():
+        elif kind not in ("path", "neighbors", "compare") or not isinstance(q.get("term"), str) or not q["term"].strip():
             status = "invalid_query"
         elif kind == "path":
             depth = q.get("max_depth", 4)
@@ -85,9 +85,9 @@ def execute_queries(nodes, edges, alignments, groups, questions):
                 selected = directed_path(candidate_edges, start, end, equivalents, depth)
                 if selected:
                     details["path_edge_ids"] = [e["id"] for e in selected]
-        elif kind in {"neighbors", "compare"}:
+        elif kind in ("neighbors", "compare"):
             direction = q.get("direction", "both")
-            if direction not in {"in", "out", "both"}:
+            if direction not in ("in", "out", "both"):
                 gaps.append(f"Query {index}: direction must be in, out or both")
                 answers.append(dict(q, status="invalid_query", results=[], evidence=[],
                                     subgraph={"nodes": [], "edges": []}))

@@ -517,14 +517,14 @@ def _contract_fields(contract):
     if not contract:
         return []
     if isinstance(contract, list):
-        return [c if isinstance(c, str) else c.get("name", str(c)) for c in contract]
+        return [c if isinstance(c, str) else c.get("name") or c.get("field") for c in contract if isinstance(c, (str, dict))]
     if isinstance(contract, dict):
         if isinstance(contract.get("properties"), dict):
             return list(dict.fromkeys([*contract["properties"], *(contract.get("required") or [])]))
         for k in ("fields", "required", "properties", "output_contract", "keys"):
             v = contract.get(k)
             if isinstance(v, list):
-                return [c if isinstance(c, str) else c.get("name", str(c)) for c in v]
+                return [c if isinstance(c, str) else c.get("name") or c.get("field") for c in v if isinstance(c, (str, dict))]
             if isinstance(v, dict):
                 return list(v.keys())
         return [k for k in contract.keys() if k not in ("case_id", "notes")]
@@ -532,34 +532,48 @@ def _contract_fields(contract):
 
 
 def map_contract(contract, canonical, overrides=None):
-    """Emit every requested field; never drop one silently."""
-    fields = _contract_fields(contract)
+    """Bind declared fields to real outputs and keep missing values explicit."""
+    properties = contract.get("properties", contract.get("fields", contract)) if isinstance(contract, dict) else {}
+    properties = properties if isinstance(properties, dict) else {}
     echo, unmapped = {}, []
-    for f in fields:
-        key = str(f).strip()
+    manuscript = canonical["manuscript"]
+    references = canonical["references"]
+    aliases = {
+        "manuscript_path": manuscript["path"],
+        "reference_list": references["entries"],
+        "dedup_report": canonical["dedup"],
+        "verification_report": canonical["verification"],
+    }
+    expected_types = {"string": str, "array": list, "object": dict, "boolean": bool,
+                      "integer": int, "number": (int, float)}
+    for field in _contract_fields(contract):
+        if not isinstance(field, str) or not field.strip():
+            continue
+        key = field.strip()
         low = key.lower()
+        spec = properties.get(key, {})
+        kind = spec.get("type") if isinstance(spec, dict) else None
+        target = next((name for name, hints in CONTRACT_HINTS
+                       if any(hint in low for hint in hints)), None)
+        source = key if key in canonical else target
         if overrides and key in overrides and key not in ("case_id", "status"):
-            echo[key] = overrides[key]
-            if echo[key] is None:
-                unmapped.append(key)
-            continue
-        if key in canonical:
-            echo[key] = canonical[key]
-            continue
-        aliases = {"manuscript_path": canonical["manuscript"]["path"],
-                   "reference_list": canonical["references"]["entries"],
-                   "dedup_report": canonical["dedup"], "verification_report": canonical["verification"]}
-        if low in aliases:
-            echo[key] = aliases[low]
-            continue
-        target = None
-        for canon, hints in CONTRACT_HINTS:
-            if any(h in low for h in hints):
-                target = canon
-                break
-        if target and target in canonical:
-            echo[key] = canonical[target]
+            value = overrides[key]
+        elif low in aliases:
+            value = aliases[low]
         else:
-            echo[key] = None
+            value = canonical.get(source)
+            if kind == "array" and source == "artifacts":
+                value = list(canonical["artifacts"].values())
+            elif kind == "array" and source == "references":
+                value = references["entries"]
+            elif kind == "string" and source == "manuscript":
+                value = manuscript["docx"] if "docx" in low else manuscript["path"]
+            elif kind == "string" and source == "references":
+                value = references["path"]
+        expected = expected_types.get(kind) if isinstance(kind, str) else None
+        if expected and (not isinstance(value, expected) or (isinstance(value, bool) and kind in ("integer", "number"))):
+            value = None
+        if value is None:
             unmapped.append(key)
+        echo[key] = value
     return echo, unmapped

@@ -17,6 +17,7 @@ invented: citations can only point at records present in the supplied library.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -51,6 +52,7 @@ LIB_KEYS = ("library", "references", "bibliography", "refs", "literature",
             "reference_library", "reference_list", "reference_records",
             "sources", "candidate_references", "bib",
             "文献库", "文献", "参考文献库")
+FILE_KEYS = ('path', 'local_path', 'file', 'filename')
 CONTRACT_KEYS = ("output_contract", "output_contracts", "deliverables",
                  "required_outputs", "output_spec", "契约", "输出契约")
 
@@ -109,9 +111,11 @@ def resolve_manuscript(case, base_dir):
         text, _ = D.read_any(path)
         return text, "materials", "path:" + os.path.relpath(path, base_dir)
     if isinstance(v, dict):
-        v2, _ = _first(v, ("text", "content", "body", "path", "file", "markdown", "md"))
+        v2, descriptor = _first(v, ("text", "content", "body", "markdown", "md", *FILE_KEYS))
         if isinstance(v2, str):
             v = v2
+            if descriptor in FILE_KEYS and not Path(base_dir, v).is_file():
+                return "", k, "missing_path:" + v
         else:
             return "", None, "dict_without_text"
     if not isinstance(v, str):
@@ -140,13 +144,10 @@ def resolve_library(case, base_dir):
         if path is None:
             return None, None
         v, k = str(path), "materials"
-    if isinstance(v, dict) and isinstance(v.get("path") or v.get("file"), str):
-        v = v.get("path") or v.get("file")
-    if isinstance(v, str):
-        p = v if os.path.isabs(v) else os.path.join(base_dir, v)
-        if len(v) < 500 and "\n" not in v and os.path.isfile(p) and not v.strip().startswith(("{", "[")):
-            with open(p, "r", encoding="utf-8-sig", errors="replace") as f:
-                v = f.read()
+    if isinstance(v, dict):
+        path, _ = _first(v, FILE_KEYS)
+        if isinstance(path, str):
+            v = path
     return v, k
 
 
@@ -276,8 +277,9 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
 
     ms_text, ms_key, ms_src = resolve_manuscript(case, base_dir)
     lib_raw, lib_key = resolve_library(case, base_dir)
-    if not ms_text and ms_src == "not_found" and os.path.isfile(os.path.join(base_dir, "manuscript.md")):
-        ms_text, ms_src, ms_key = Path(base_dir, "manuscript.md").read_text(encoding="utf-8-sig"), "path:/input/manuscript.md", "manuscript"
+    if not ms_text and ms_src == "not_found" and Path(base_dir, "manuscript.md").is_file():
+        ms_text = Path(base_dir, "manuscript.md").read_text(encoding="utf-8-sig")
+        ms_src, ms_key = "path:manuscript.md", "manuscript"
     if not ms_text.strip():
         log["errors"].append("未找到稿件正文：" + ms_src)
     step("resolve_inputs", manuscript=ms_src, manuscript_key=ms_key,
@@ -556,12 +558,41 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
                         "evidence": i})
     step("change_log", records=len(changes))
 
+    sources = []
+    if ms_text.strip():
+        source = {"role": "manuscript", "field": ms_key}
+        if ms_src.startswith("path:"):
+            path = Path(base_dir, ms_src[5:])
+            source.update(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        else:
+            source["sha256"] = hashlib.sha256(ms_text.encode("utf8")).hexdigest()
+        sources.append(source)
+    if lib_pre:
+        source = {"role": "reference_library", "field": lib_key, "records": len(lib_pre)}
+        path = Path(base_dir, lib_raw) if isinstance(lib_raw, str) and "\n" not in lib_raw and len(lib_raw) < 500 else None
+        if path is not None and path.is_file():
+            source.update(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        else:
+            content = json.dumps(lib_raw if lib_raw is not None else parsed_entries,
+                                 ensure_ascii=False, sort_keys=True)
+            source["sha256"] = hashlib.sha256(content.encode("utf8")).hexdigest()
+        sources.append(source)
+    status = ("failed" if not ms_text.strip() else
+              "partial" if log["errors"] or gaps or norm_issues or not ver["passed"] else "complete")
+    status_reason = (
+        "已生成定稿及同步文献表" if status == "complete" else
+        "；".join(log["errors"][:3]) or "引用、证据或编号存在待核事项"
+    )
+
     # ---- result.json -----------------------------------------------------
     for r in lib:
         r.pop("raw", None) if not r.get("raw") else None
     canonical = {
         "case_id": case_id,
-        "status": ("failed" if not ms_text.strip() else "partial" if log["errors"] or gaps or norm_issues or not ver["passed"] else "complete"),
+        "status": status,
+        "status_reason": status_reason,
+        "sources": sources,
+        "change_records": changes,
         "inputs": {"manuscript": ms_src, "manuscript_key": ms_key, "library_key": lib_key,
                    "library_source": lib_meta.get("source"),
                    "library_count_raw": lib_before, "task_chars": len(task)},
@@ -594,10 +625,12 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
         except (OSError, ValueError) as exc:
             if canonical["status"] == "complete":
                 canonical["status"] = "partial"
+            canonical["status_reason"] = "案例专有字段文件无法读取"
             canonical["uncertainty"].append({"type": "field_values_unreadable", "detail": str(exc)})
     echo, unmapped = R.map_contract(contract, canonical, overrides)
     if unmapped and canonical["status"] == "complete":
         canonical["status"] = "partial"
+        canonical["status_reason"] = "部分案例专有字段仍需根据材料补充"
         echo, unmapped = R.map_contract(contract, canonical, overrides)
     canonical["output_contract_fields"] = list(echo.keys())
     canonical["contract_echo"] = echo
@@ -605,14 +638,12 @@ def run_pipeline(input_path, out_dir, style=None, system=None, min_score=0.17,
     if unmapped:
         canonical["uncertainty"].append({
             "type": "contract_field_unmapped", "fields": unmapped,
-            "note": "契约字段未能自动对应到内置结果，已在 contract_echo 中置空"})
+            "note": "契约字段缺少符合类型的已核实值"})
 
     # Internal diagnostics use the canonical schema until the result is ready.
     for field, value in echo.items():
-        if field in overrides and field not in ("case_id", "status"):
+        if value is not None or field not in canonical:
             canonical[field] = value
-        else:
-            canonical.setdefault(field, value)
     save_result(out_dir, canonical)
     with open(os.path.join(out_dir, "citation_plan.json"), "w", encoding="utf-8") as f:
         json.dump(plan, f, ensure_ascii=False, indent=2)

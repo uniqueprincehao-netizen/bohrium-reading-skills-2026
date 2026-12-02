@@ -750,8 +750,8 @@ def load_library(obj, base_dir=""):
     if isinstance(obj, str):
         s = obj.strip()
         p = s if os.path.isabs(s) else os.path.join(base_dir, s)
-        if len(s) < 400 and os.path.isfile(p):
-            with open(p, "r", encoding="utf-8", errors="replace") as f:
+        if len(s) < 500 and os.path.isfile(p):
+            with open(p, "r", encoding="utf-8-sig", errors="replace") as f:
                 return load_library(f.read(), base_dir)
         if s.startswith("[") or s.startswith("{"):
             try:

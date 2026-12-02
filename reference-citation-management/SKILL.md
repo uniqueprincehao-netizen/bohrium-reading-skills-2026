@@ -26,6 +26,8 @@ python /skills/weekly-skill/scripts/citekit.py run \
   --input /input/case.json --out /app/output
 ```
 
+读取原始 task.md 和 case.json，核对稿件及文献库的实际文件。路径描述对象支持 path、local_path、file、filename。运行后核对 result.json 的 sources、status_reason 和 change_records。按原始契约核对字段类型，仅用已核实值补充工具未能给出的案例专有字段。
+
 先看清输入长什么样（不写文件，只打印结构）：
 
 ```bash

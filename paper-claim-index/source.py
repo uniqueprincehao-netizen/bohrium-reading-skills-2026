@@ -84,7 +84,29 @@ def paragraphs(path):
                     yield (f"p{page} ¶{i}" if ext == ".pdf" else f"¶{i}"), block.strip()
 
 
-def source_records(root, case):
+def manifest_entries(root):
+    manifest = root / "corpus-manifest.json"
+    if not manifest.is_file():
+        return [], []
+    try:
+        raw = read(manifest)
+    except (OSError, ValueError) as exc:
+        return [], [f"Cannot read corpus-manifest.json: {exc}"]
+    if isinstance(raw, dict):
+        return raw.get("sources", raw.get("documents", raw.get("papers", raw))), []
+    if isinstance(raw, list):
+        return raw, []
+    return [], ["Corpus manifest must be a JSON object or array"]
+
+
+def is_auxiliary(path):
+    if path.name == "material.json":
+        return any((path.parent / name).is_file() for name in
+                   ("primary-material.json", "secondary-material.json"))
+    return path.name == "secondary-publisher.xml" and (path.parent / "secondary-material.json").is_file()
+
+
+def source_records(root, case, manifest):
     """Index file declarations with metadata, independent of the CLI's source aliases."""
     records = {}
 
@@ -105,14 +127,11 @@ def source_records(root, case):
 
     for key in ("papers", "materials", "files", "sources", "inputs"):
         collect(case.get(key))
-    manifest = root / "corpus-manifest.json"
-    if manifest.is_file():
-        raw = read(manifest)
-        collect(raw.get("sources", raw.get("documents", raw)) if isinstance(raw, dict) else raw)
+    collect(manifest)
     return records
 
 
-def discover(root, case):
+def discover(root, case, manifest, records):
     """Collect declared sources in manifest order; use on-disk discovery as fallback."""
     suffixes = {".pdf", ".json", ".xml", ".docx", ".txt", ".md"}
     paths = {}
@@ -134,10 +153,10 @@ def discover(root, case):
                 for item in value.values():
                     visit(item)
 
-    manifest = root / "corpus-manifest.json"
-    if manifest.is_file():
-        raw = read(manifest)
-        visit(raw.get("sources", raw.get("documents", raw)) if isinstance(raw, dict) else raw)
+    visit(manifest)
+    for name in ("primary-material.json", "secondary-material.json"):
+        if (root / name).is_file():
+            visit(name)
     for key in ("papers", "materials", "files", "sources", "inputs"):
         visit(case.get(key))
     if not paths:
@@ -145,7 +164,6 @@ def discover(root, case):
             if path.is_file():
                 visit(path.relative_to(root).as_posix())
     specs, used, seen_paths = [], set(), set()
-    records = source_records(root, case)
     for path, preferred in paths.items():
         identity = (root / path).resolve()
         if identity in seen_paths:
@@ -167,24 +185,40 @@ def contract(result, case, extra):
     spec = case.get("output_contract", {})
     if not isinstance(extra, dict):
         result["uncertainty"].append("fields must be a JSON object")
-        result["status"] = "partial"
         extra = {}
     if isinstance(spec, dict):
         fields = spec.get("properties", spec.get("fields", spec))
+        required = spec.get("required", [])
     else:
-        fields = spec
-    if isinstance(spec, dict) and isinstance(spec.get("required"), list):
-        if isinstance(fields, dict):
-            fields = list(fields) if "properties" in spec or "fields" in spec else []
-        fields = list(fields) + [k for k in spec["required"] if k not in fields]
-    if not isinstance(fields, (list, dict)):
-        fields = []
-    for item in fields:
-        key = item.get("name") or item.get("field") if isinstance(item, dict) else item
-        if not isinstance(key, str) or key in result:
-            continue
-        result[key] = extra.get(key)
-        if result[key] is None:
-            result["uncertainty"].append(f"Field {key} has no supported value")
-            result["status"] = "partial"
+        fields, required = spec, []
+    requests = {}
+    if isinstance(fields, dict):
+        requests.update({k: v for k, v in fields.items() if k not in {"required", "type", "$schema", "description"}})
+    elif isinstance(fields, list):
+        for item in fields:
+            name = (item.get("name") or item.get("field")) if isinstance(item, dict) else item
+            if isinstance(name, str):
+                requests[name] = item
+    if isinstance(required, list):
+        for name in required:
+            if isinstance(name, str):
+                requests.setdefault(name, None)
+    types = {"object": dict, "array": list, "string": str, "integer": int,
+             "number": (int, float), "boolean": bool}
+    result.setdefault("status_reason", "Graph and queries generated")
+    for name, declaration in requests.items():
+        kind = declaration.get("type") if isinstance(declaration, dict) else None
+        value = result.get(name, extra.get(name))
+        if name == "artifacts" and kind == "array" and isinstance(value, dict):
+            value = list(value.values())
+        expected = types.get(kind) if isinstance(kind, str) else None
+        if value is None or (expected and (not isinstance(value, expected)
+                or (isinstance(value, bool) and kind in ("integer", "number")))):
+            result["uncertainty"].append(f"Field {name} has no supported value of the requested type")
+            value = None
+        if value is not None or name not in result:
+            result[name] = value
+    if result["uncertainty"] and result["status"] != "failed":
+        result["status"] = "partial"
+        result["status_reason"] = "Graph output has unresolved items. See uncertainty."
     return result

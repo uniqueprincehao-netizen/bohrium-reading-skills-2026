@@ -6,19 +6,21 @@ import subprocess
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile
 from pathlib import Path
-from source import contract, digest, discover, paragraphs, read, save, source_records
+from source import contract, digest, discover, is_auxiliary, manifest_entries, paragraphs, read, save, source_records
 from query import execute_queries, align_entities
 
 
 def collect(args, case):
     catalog = {}
-    issues = []
-    records = source_records(args.input, case)
+    manifest, issues = manifest_entries(args.input)
+    records = source_records(args.input, case, manifest)
+    use_discovery = not args.paper
+    specs = discover(args.input, case, manifest, records) if use_discovery else args.paper
     seen_ids = set()
     indexed_versions = {}
     source_versions = []
     alternates = []
-    for spec in args.paper:
+    for spec in specs:
         sid, sep, name = spec.partition("=")
         if not sep or not sid or not name or sid in seen_ids:
             raise ValueError("Each --paper requires a distinct SOURCE=relative/path")
@@ -27,6 +29,9 @@ def collect(args, case):
         meta = records.get(path.resolve(), {})
         doi = str(meta.get("doi") or "").casefold().strip().removeprefix("https://doi.org/").removeprefix("doi:")
         record = {**meta, "source_id": sid, "path": name, "observed_sha256": None}
+        if use_discovery and is_auxiliary(path):
+            source_versions.append({**record, "status": "auxiliary"})
+            continue
         entries = {}
         try:
             file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -94,7 +99,10 @@ def compile_graph(args, case):
     changed = set()
     for sid, meta in source_map.items():
         path = args.input / meta["path"]
-        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+        try:
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            actual = None
         if actual != meta["observed_sha256"]:
             changed.add(sid)
             gaps.append(f"{sid}: source changed after collection; rerun collect")
@@ -127,10 +135,12 @@ def compile_graph(args, case):
             gaps.append(f"{sid}/{loc}: quote does not name both relation endpoints; supply their source wording")
             continue
         meta = source_map[sid]
-        evidence = {"paper": sid, "location": loc, "quote": quote,
+        evidence = {"paper": sid, "source_id": sid, "location": loc, "quote": quote,
                     "char_start": start, "char_end": start + len(quote),
                     "subject_surface": surfaces[0], "object_surface": surfaces[1],
                     "source_path": meta["path"], "source_sha256": meta["observed_sha256"]}
+        if Path(meta["path"]).suffix.lower() in {".json", ".xml"} and not loc.startswith("/"):
+            evidence["paragraph_id"] = loc
         context = str(row.get("condition") or "")
         # Keep source values and units on the recorded assertion. A query compares
         # paper-local assertions and never converts or aggregates their numbers.
@@ -146,7 +156,7 @@ def compile_graph(args, case):
             gaps.append(f"{sid}/{loc}: structured unit requires an accompanying value")
             continue
         kind = row.get("assertion_kind", "unspecified")
-        if kind not in {"observation", "reported", "hypothesis", "unspecified"}:
+        if kind not in ("observation", "reported", "hypothesis", "unspecified"):
             gaps.append(f"{sid}/{loc}: unrecognized assertion_kind")
             continue
         keys = []
@@ -217,6 +227,5 @@ if __name__ == "__main__":
              "sources": [], "uncertainty": ["Run collect before building the graph."]}, c, {}))
         raise SystemExit(2)
     if a.action == "collect":
-        a.paper = a.paper or discover(a.input, c)
         collect(a, c)
     compile_graph(a, c)
