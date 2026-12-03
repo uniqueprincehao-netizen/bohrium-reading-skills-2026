@@ -62,12 +62,17 @@ def prepare(args):
     batch_dir = args.work / "batches"
     for cached in batch_dir.glob("[0-9][0-9][0-9].json"):
         cached.unlink()
+    previous = None
     for number, group in enumerate(batches(units), 1):
+        context = None
+        if previous is not None and previous["source_id"] == group[0]["source_id"]:
+            context = {"unit_id": previous["unit_id"], "source_tail": previous["source"][-320:]}
         save(args.work / "batches" / f"{number:03d}.json", {
-            "case_fingerprint": fingerprint, "units": group,
+            "case_fingerprint": fingerprint, "units": group, "previous_context": context,
             "translations": [{"unit_id": u["unit_id"], "source_sha256": u["source_sha256"], "target": ""}
                              for u in group],
         })
+        previous = group[-1]
     save(args.work / "source.json", {"case": case, "fingerprint": fingerprint, "root": str(args.input),
                                       "sources": docs, "units": units, "issues": issues + source_issues})
     return publish(args, use_drafts=False)
