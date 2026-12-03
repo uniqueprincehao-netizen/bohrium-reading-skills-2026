@@ -1,0 +1,29 @@
+# Entry point for the evaluation image.
+# Everything here is descriptive: the skill itself needs no package install.
+version: 1
+skill:
+  entry: ../SKILL.md
+  install_path: /skills/weekly-skill
+runtime:
+  python: ">=3.8"
+  packages: []          # standard library only
+  network: false        # no calls at run time
+  binaries_optional:    # used only when present; absence degrades, never fails
+    - pandoc
+    - xelatex
+files:
+  - ../SKILL.md
+  - ../METHOD.md
+  - ../scripts/polish.py
+  - ../assets/lexicon.json
+  - ../references/pipeline.md
+  - ../references/style-guide.md
+  - ../references/terminology.md
+  - ../references/output-contract.md
+  - ../references/example.md
+  - ../references/failure-modes.md
+  - ../tests/smoke.py
+limits:
+  text_files: 12
+  largest_file_bytes: 65000
+  total_bytes: 160000

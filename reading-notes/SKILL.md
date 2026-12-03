@@ -55,7 +55,7 @@ python3 "$SKILL_DIR/scripts/run.py" verify --result /app/output/result.json --wo
         --case /input/case.json --task /input/task.md --strict
 ```
 
-第 4 步返回非 0 时：对照原句核查 `missing_anchor` / `numeric_mismatch`，修正笔记中的错误数字或不匹配的引用，重跑第 3、4 步。通常一轮即可清零。
+第 4 步返回非 0 时：对照原句核查 `missing_anchor` / `numeric_mismatch`，修正笔记中的错误数字或不匹配的引用。核对正负号、不等号、区间两端与误差项，并保留附带的单位及统计条件，重跑第 3、4 步。通常一轮即可清零。
 
 时间预算：15 页论文约 15 秒完成第 1 步，第 3、4 步各 1 秒以内；
 `prepare.py` 的 `--per-section`（每章展开句数，默认 14）与 `--budget`（底稿字符上限，默认 24000）

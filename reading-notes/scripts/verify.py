@@ -115,10 +115,9 @@ def check_claim(value, anchor_objs, units_by_id):
     ev_keys = set()
     for t in ev_texts:
         ev_keys |= num_keys(t)
-    claim_keys = num_keys(value)
     bad = []
     for n in claim_nums:
-        if not (num_keys(n) & ev_keys):
+        if not num_keys(n).issubset(ev_keys):
             bad.append(n)
     return {
         "support": support(value, ev_text) if ev_text else 0.0,

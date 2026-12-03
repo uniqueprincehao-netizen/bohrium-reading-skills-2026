@@ -8,6 +8,7 @@
 """
 
 import re
+from decimal import Decimal, InvalidOperation
 
 from pdfx import norm_space
 from sect import _numeric_row
@@ -98,8 +99,11 @@ LATIN_UNITS = (r"per\s+cent|percent|pct|hours?|minutes?|seconds?|milliseconds?|s
                r"W|kW|MW|V|mV|mA|A|Ω|bp|kb|Mb|Gb|s|h|M|B|K")
 CJK_UNITS = r"%|％|‰|小时|分钟|层|个|条|例|人|名|年|月|天|秒|万|亿|倍|次|组|篇|项|张|台|块|卡"
 UNIT_PAT = r"(?:(?:" + LATIN_UNITS + r")(?![A-Za-z])|(?:" + CJK_UNITS + r"))"
-NUM_RE = re.compile(r"(?<![0-9A-Za-z_.])(\d+(?:[.,]\d+)?(?:\s*(?:±|~|–|-)\s*\d+(?:\.\d+)?)?)"
-                    r"\s*(" + UNIT_PAT + r")?")
+ATOM = r"[+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][+−-]?\d+)?"
+NUM_RE = re.compile(r"(?<![0-9A-Za-z_.])(?:(<=|>=|[<>≤≥=])\s*)?(" + ATOM
+                    + r"(?:\s*([±~–-])\s*(" + ATOM + r"))?)"
+                    + r"\s*(" + UNIT_PAT + r")?")
+
 
 SCALE = {"k": 1e3, "thousand": 1e3, "千": 1e3, "百": 1e2, "万": 1e4, "million": 1e6,
          "m": 1e6, "亿": 1e8, "billion": 1e9, "b": 1e9, "billion": 1e9}
@@ -156,42 +160,40 @@ def num_keys(text):
     """
     keys = set()
     for m in NUM_RE.finditer(_expand_words(text)):
-        raw, unit = m.group(1), m.group(2) or ""
-        raw = raw.replace(" ", "")
-        mult, u = _scale(unit)
-        parts = re.split(r"[~–\-±]", raw)
-        for p in parts:
-            p = p.replace(",", "")
-            try:
-                v = float(p)
-            except ValueError:
-                continue
-            keys.add(f"{v * mult:.6g}|{u}")
+        comparison, raw, separator, upper, unit = m.groups()
+        if unit == "K" and m.start(5) > m.end(2):
+            mult, canon_unit = 1, "K"
+        else:
+            mult, canon_unit = _scale(unit)
+        first = raw[:m.start(3) - m.start(2)].strip() if separator else raw
+        def key(part):
+            return str((Decimal(part.replace(",", "").replace("−", "-")) * Decimal(str(mult))).normalize())
+        try:
+            cmp = {"<=": "≤", ">=": "≥", "=": ""}.get(comparison, comparison or "")
+            normalized = key(first)
+            # Keep interval endpoints and uncertainties tied to each other.
+            if separator:
+                op = "±" if separator == "±" else "~"
+                normalized += op + key(upper)
+            keys.add(f"{cmp}{normalized}|{canon_unit}")
+        except InvalidOperation:
+            continue
     return keys
 
 
 def numbers(text):
-    """抽取带单位或足够具体的数值（用于展示与人工核对）。"""
-    vals = []
+    """Return readable numeric expressions, including constraints and signs."""
+    values = []
     for m in NUM_RE.finditer(text or ""):
-        num, unit = m.group(1), m.group(2) or ""
-        num = num.replace(" ", "")
-        if not unit:
-            digits = re.sub(r"\D", "", num)
-            if "." not in num and len(digits) < 2:
-                continue
-            if re.fullmatch(r"(19|20)\d{2}", num) or "." in num or len(digits) >= 2:
-                vals.append(num)
+        comparison, num, _, _, unit = m.groups()
+        digits = re.sub(r"\D", "", num)
+        if not unit and not comparison and "." not in num and len(digits) < 2:
             continue
-        sep = "" if CJK_RE.match(unit[:1] or " ") else " "
-        vals.append(num + sep + unit.replace("％", "%"))
-    seen, out = set(), []
-    for v in vals:
-        k = v.lower()
-        if k not in seen:
-            seen.add(k)
-            out.append(v)
-    return out
+        # Keep the actual value-to-unit separator (300 K is a temperature).
+        literal = m.group().strip()
+        if literal not in values:
+            values.append(literal)
+    return values
 
 
 # --------------------------------------------------------------------------- #

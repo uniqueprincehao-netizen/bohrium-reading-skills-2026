@@ -309,63 +309,66 @@ def extract_borderless(page, rect, min_rows=3):
 
 
 def trim_empty_edges(t):
-    """Drop all-empty leading/trailing rows and columns from a grid."""
-    g = [list(r) for r in t["grid"]]
-    if not g:
+    """Trim empty margins and rebase the retained cells to the trimmed grid."""
+    if not t["grid"]:
         return t
-    def empty_row(r):
-        return all(not (c or "").strip() for c in r)
-    while g and empty_row(g[-1]):
-        g.pop()
-    while g and empty_row(g[0]):
-        g.pop(0)
-    if not g:
+    width = max(map(len, t["grid"]))
+    grid = [list(row) + [""] * (width - len(row)) for row in t["grid"]]
+    occupied = [(r, c) for r, row in enumerate(grid) for c, value in enumerate(row)
+                if (value or "").strip()]
+    if not occupied:
         return t
-    ncol = max(len(r) for r in g)
-    g = [r + [""] * (ncol - len(r)) for r in g]
-    while g and all(not (r[-1] or "").strip() for r in g):
-        for r in g:
-            r.pop()
-    while g and all(not (r[0] or "").strip() for r in g):
-        for r in g:
-            r.pop(0)
-    dropped = len(t["grid"]) - len(g)
-    t["grid"] = g
-    t["n_rows"] = len(g)
-    t["n_cols"] = len(g[0]) if g else 0
-    t["header"] = g[0] if g else []
-    if dropped:
-        t["warnings"].append(f"{dropped} empty grid row(s) trimmed at the table edge")
+    rows, cols = zip(*occupied)
+    top, bottom, left, right = min(rows), max(rows) + 1, min(cols), max(cols) + 1
+    if (top, bottom, left, right) == (0, len(grid), 0, width):
+        return t
+    cells = []
+    for cell in t["cells"]:
+        r, c = cell["r"], cell["c"]
+        if top <= r < bottom and left <= c < right:
+            cells.append({**cell, "r": r - top, "c": c - left,
+                          "row_span": min(cell.get("row_span", 1), bottom - r),
+                          "col_span": min(cell.get("col_span", 1), right - c)})
+    grid = [row[left:right] for row in grid[top:bottom]]
+    t.update(grid=grid, cells=cells, n_rows=len(grid), n_cols=right - left, header=grid[0])
+    t["warnings"].append("Empty table margins trimmed; cell indices remapped to the grid")
     return t
 
 
 def merge_continued_tables(tables):
-    """Join a table split across a page break into one table with `pages`."""
+    """Keep a per-page locator for each part of a continued table."""
     out = []
-    for t in sorted(tables, key=lambda t: (t["page"], t["bbox"][1])):
+    for table in sorted(tables, key=lambda t: (t["page"], t["bbox"][1])):
+        page = table["page"]
+        table["cells"] = [dict(cell, page=page) for cell in table["cells"]]
+        table["page_regions"] = [{"page": page, "bbox": list(table["bbox"])}]
         prev = out[-1] if out else None
-        if (
-            prev
-            and t["page"] == prev["pages"][-1] + 1
-            and t["n_cols"] == prev["n_cols"]
-            and (t.get("continued") or prev.get("open_bottom"))
-        ):
-            offset = prev["n_rows"]
-            prev["grid"].extend(t["grid"])
-            for c in t["cells"]:
-                c = dict(c)
-                c["r"] += offset
-                prev["cells"].append(c)
-            prev["n_rows"] += t["n_rows"]
-            prev["pages"].append(t["page"])
-            prev["bbox"] = _union(prev["bbox"], t["bbox"])
-            prev["continued"] = True
-            prev["warnings"].append(
-                f"rows {offset}..{prev['n_rows'] - 1} come from page {t['page']} "
-                "(continuation, header of the second part dropped)"
-            )
+        if prev is None or page != prev["pages"][-1] + 1 or table["n_cols"] != prev["n_cols"]:
+            out.append(table)
             continue
-        out.append(t)
+        before, after = prev.get("caption") or {}, table.get("caption") or {}
+        n0, n1 = before.get("number"), after.get("number")
+        normalize = lambda row: tuple(" ".join((value or "").casefold().split()) for value in row)
+        same_header = normalize(prev["header"]) == normalize(table["header"]) and any(table["header"])
+        caption = after.get("text") or ""
+        explicit = table.get("continued") or re.search(r"\bcontinued\b|续表|接上表", caption, re.I)
+        if (n0 is not None and n1 is not None and str(n0) != str(n1)) or not (
+                explicit or (prev.get("open_bottom") and same_header and not caption)):
+            out.append(table)
+            continue
+        drop_header = int(same_header and not any(c["r"] == 0 and c.get("row_span", 1) > 1
+                                                  for c in table["cells"]))
+        offset = prev["n_rows"]
+        prev["grid"].extend(table["grid"][drop_header:])
+        prev["cells"].extend(dict(c, r=c["r"] + offset - drop_header)
+                             for c in table["cells"] if c["r"] >= drop_header)
+        prev["n_rows"] = len(prev["grid"])
+        prev["pages"].append(page)
+        prev["page_regions"].extend(table["page_regions"])
+        prev["open_bottom"] = bool(table.get("open_bottom"))
+        prev["continued"] = True
+        note = " (repeated header omitted)" if drop_header else ""
+        prev["warnings"].append(f"Continuation from physical page {page}{note}")
     return out
 
 

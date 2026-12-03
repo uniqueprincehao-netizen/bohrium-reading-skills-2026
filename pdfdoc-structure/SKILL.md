@@ -17,7 +17,7 @@ python3 /skills/weekly-skill/scripts/run_case.py --input /input --out /app/outpu
 要求 Python 3.9+ 和 PyMuPDF 1.24+；本地可用 `python3 -m pip install "PyMuPDF>=1.24"` 安装，平台环境先检查预装解释器。脚本在本地读取文件。OCR 为可选，取决于实际安装的引擎和语言数据。程序先保存初始状态，完成后在相同路径写入最终结果。
 
 - 顶层 `result.json` 记录 `case_id`、`status`、`sources`、`uncertainty` 和案例原始契约字段。单个 PDF 在顶层输出 `document.md`、`blocks.jsonl` 与表格 Markdown。多份 PDF 在 `doc1/` 等子目录保留完整结果，可由顶层 `documents` 及每个结构项的 `document_id` 回查。
-- 所有页面从 1 开始编号，`bbox=[x0,y0,x1,y1]` 单位为 PDF 点，原点在左上。核对顺序时先读左栏到底、再读右栏，同时检查跨栏标题或跨页段落是否正确衔接。计数覆盖率无法证明阅读顺序和表格归属正确。
+- 所有页面从 1 开始编号，`bbox=[x0,y0,x1,y1]` 单位为 PDF 点，原点在左上。核对顺序时先读左栏到底、再读右栏，同时检查跨栏标题或跨页段落是否正确衔接。表格单元使用 cells 中各自的 page 和 bbox。跨页表格使用 page_regions 核对各物理页，不同编号的表格分别核验。计数覆盖率无法证明阅读顺序和表格归属正确。
 - 加 `--pages` 生成用于核对的 PNG。扫描无可恢复文字时记录无法判断的页面；已有的短句仍保留。图像 OCR 对公式、上下标和数字尤其容易混淆，请回看对应坐标。加密且无法读取时保留原因。
 - 可用 `--question "Which sensor had a delay of 17 ms?"` 返回候选原文及页码。可传入多个 --question。未指定时读取案例中的 questions 或 question。候选项由词项重合检索，需回查具体行列及上下文。若任务只给出一般说明，按案例契约交付解析结果即可。
 - 若 `contract_gaps` 非空，按实际材料填写适用的专属字段，包括题目指定的类型或嵌套结构，并保留证据。如果需补充结果，将额外字段写到 `/app/work/fields.json`，重新运行上方命令并加 `--fields /app/work/fields.json`。未报告、无法辨认、运行失败分别说明。
