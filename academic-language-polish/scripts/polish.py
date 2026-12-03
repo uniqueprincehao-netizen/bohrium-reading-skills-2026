@@ -786,9 +786,9 @@ def manuscript_source(case, input_dir, task):
         for key in (*path_keys, *TEXT_KEYS):
             value = scope.get(key)
             if isinstance(value, dict):
-                for subkey in ("path", "file", "text", "content"):
+                for subkey in ("path", "local_path", "file", "filename", "text", "content"):
                     if isinstance(value.get(subkey), str):
-                        if subkey in ("path", "file"):
+                        if subkey in ("path", "local_path", "file", "filename"):
                             return from_path(value[subkey])
                         value = value[subkey]
                         break
@@ -798,6 +798,17 @@ def manuscript_source(case, input_dir, task):
             if key in path_keys or ("\n" not in value and len(value) < 512 and Path(value).suffix.lower() in suffixes):
                 return from_path(value)
             return value, key
+    for descriptor in case.get("materials", []) if isinstance(case.get("materials"), list) else []:
+        if not isinstance(descriptor, dict):
+            continue
+        role = str(descriptor.get("role") or descriptor.get("type") or "").casefold()
+        if role not in {"manuscript", "draft", "source_text", "document", "primary"}:
+            continue
+        for name in ("path", "local_path", "file", "filename"):
+            if isinstance(descriptor.get(name), str):
+                text, key = from_path(descriptor[name])
+                if text:
+                    return text, key
     files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in suffixes
                    and p.name.lower() not in {"task.md", "readme.md", "instructions.md"})
     if len(files) == 1:
@@ -815,7 +826,7 @@ def contract_names(contract):
         if isinstance(contract.get("properties"), dict):
             return list(dict.fromkeys([*contract["properties"], *contract.get("required", [])]))
         for key in ("fields", "required_fields", "required"):
-            if isinstance(contract.get(key), list):
+            if isinstance(contract.get(key), (dict, list)):
                 return contract_names(contract[key])
         return list(contract)
     fields = []
@@ -828,6 +839,24 @@ def contract_names(contract):
     return list(dict.fromkeys(fields))
 
 
+def contract_properties(contract):
+    if isinstance(contract, dict):
+        fields = contract.get("properties", contract.get("fields", contract))
+    else:
+        fields = contract
+    if isinstance(fields, dict):
+        return fields
+    properties = {}
+    for item in fields if isinstance(fields, list) else []:
+        if isinstance(item, dict):
+            name = item.get("name") or item.get("key") or item.get("field")
+            if isinstance(name, str):
+                properties[name] = item
+            else:
+                properties.update(item)
+    return properties
+
+
 def ingest(input_dir, work):
     os.makedirs(work, exist_ok=True)
     case_path = os.path.join(input_dir, "case.json")
@@ -835,7 +864,7 @@ def ingest(input_dir, work):
     case = load_json(case_path, {}) or {}
     task_md = read_text(task_path).replace("\r\n", "\n").replace("\r", "\n")
 
-    case_id = str(case.get("case_id") or case.get("id") or case.get("caseId") or "unknown")
+    case_id = case.get("case_id", case.get("id", case.get("caseId", "unknown")))
     constraint_blob = json.dumps({k: v for k, v in case.items() if k not in ("source_text", "text", "content")},
                                  ensure_ascii=False)
     blob = task_md + "\n" + constraint_blob
@@ -857,6 +886,7 @@ def ingest(input_dir, work):
         "target_lang": target_lang,
         "genre": genre,
         "contract_fields": contract_fields,
+        "contract": contract,
         "constraints": [ln.strip() for ln in blob.splitlines()
                         if re.search(r"(不改|保留|必须|不得|字以内|词以内|不超过|限制|max|must|keep|retain)", ln, re.I)][:25],
         "source_chars": len(src),
@@ -1383,7 +1413,7 @@ def package(work, out):
         if compact and r["verdict"] == "未改":
             skipped.append(r["id"])
             json_rows.append({k: r.get(k) for k in
-                              ("id", "section", "orig", "pol", "types", "rules", "reason", "meaning_impact", "verdict", "similarity")})
+                              ("id", "section", "p", "s", "orig", "pol", "types", "rules", "reason", "evidence", "meaning_impact", "verdict", "similarity")})
             continue
         if not r["types"] and r["verdict"] == "改":
             ev = r.get("evidence", "")
@@ -1409,7 +1439,7 @@ def package(work, out):
             (r["pol"] or "—").replace("|", "\\|").replace("\n", " "),
             types, reason.replace("|", "\\|"), rules, r.get("meaning_impact", "无")))
         json_rows.append({k: r.get(k) for k in
-                          ("id", "section", "orig", "pol", "types", "rules", "reason", "meaning_impact", "verdict", "similarity")})
+                          ("id", "section", "p", "s", "orig", "pol", "types", "rules", "reason", "evidence", "meaning_impact", "verdict", "similarity")})
     if compact and skipped:
         md.append("")
         md.append("未改动句（判断后保留，共 %d 句）：%s" % (len(skipped), compress_ranges(skipped)))
@@ -1427,7 +1457,7 @@ def package(work, out):
     unc = parse_uncertainties(work)
     hard = checks.get("summary", {}).get("hard", 0)
     soft = checks.get("summary", {}).get("soft", 0)
-    edited = [r for r in rows if r.get("verdict") == "改"]
+    edited = [r for r in rows if r.get("verdict") != "未改"]
     no_reason = [r for r in edited if not (r.get("reason") or "").strip()]
     status = "success" if hard == 0 and pol.strip() != src.strip() else ("partial" if pol.strip() else "failed")
     if not src.strip():
@@ -1498,11 +1528,27 @@ def package(work, out):
         "sources": checks.get("sources", []), "verification": result["verification"],
         "target": result["target"], "artifacts": result["artifacts"],
     }
+    properties = contract_properties(meta.get("contract"))
+    extras = load_json(os.path.join(work, "fields.json"), {})
+    if not isinstance(extras, dict):
+        extras = {}
+    text_fields = {"polished", "polished_text", "revised", "revised_text", "final_text", "output_text"}
+    log_fields = {"change_log", "changelog", "modifications", "diff", "edits", "changes"}
     for key in meta.get("contract_fields", []):
-        if key in result:
+        field = properties.get(key)
+        kind = field.get("type") if isinstance(field, dict) else field
+        description = str(field.get("description") or field.get("format") or "") if isinstance(field, dict) else str(field or "")
+        is_path = re.search(r"\b(path|filename|file|uri)\b|路径|文件名", description, re.I)
+        if key in text_fields and kind == "string" and not is_path:
+            result[key] = pol
+        elif key in log_fields and kind in ("array", "list"):
+            result[key] = json_rows
+        elif key in result:
             continue
-        if key in aliases:
+        elif key in aliases:
             result[key] = aliases[key]
+        elif key in extras and extras[key] is not None:
+            result[key] = extras[key]
         else:
             result[key] = None
             if result["status"] == "success":

@@ -12,7 +12,7 @@ description: 学术语言润色：在守住数字、单位、引用编号、图�
 
 1. **限定消失**——"可能提高"被润成"提高了"，"仍需更大样本验证"整句被删；
 2. **术语漂移**——引言叫"网络韧性"，方法改叫"抗毁性"，读者以为是两个概念；
-3. **指向错位**——引用编号丢失、图 3 变成表 3、图 3a 变成图 3b、单位从 kg 变 t。交叉引用核对类型、编号和分图字母，中文「图 3a」与英文「Fig. 3a」视为同一指向。
+3. **指向错位**——引用编号丢失、图 3 改成图 2、单位从 kg 变 t。
 
 这三类损坏人工校对时最容易漏，所以本 Skill 把它们做成**机器硬校验**，而不是靠"注意一下"。
 
@@ -146,7 +146,7 @@ python3 "$SKILL_DIR/scripts/polish.py" check --work /app/work
 python3 "$SKILL_DIR/scripts/polish.py" package --work /app/work --out /app/output
 ```
 
-生成全部交付物并回填 `result.json`：合同字段、`case_id`、`status`、守恒统计、`sources`（每个数字及其所在句）、`adjudicated`（裁定保留项）。同时把 `work/checks.json` 复制为 `verification.json`，供第三方复核。
+生成全部交付物并回填 `result.json`：合同字段、`case_id`、`status`、守恒统计、`sources`（每个数字及其所在句）、`adjudicated`（裁定保留项）。同时把 `work/checks.json` 复制为 `verification.json`，供第三方复核。若契约声明润色字段为正文字符串，结果 JSON 直接填改后全文。若需要修改条目数组，数组含逐句位置、理由与证据。案例专用字段由已核实材料填入 work/fields.json。
 
 超过 300 句的长稿，`change_log.md` 只列**实际改动**的句子，未改句以 `1–120, 125–300` 的形式归并到文末；`change_log.json` 保留全量。若环境有 pandoc+xelatex，会额外渲染 `preview.pdf`；没有就跳过，不谎报。
 

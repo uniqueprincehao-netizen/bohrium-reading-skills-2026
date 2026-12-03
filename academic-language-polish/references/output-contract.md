@@ -60,7 +60,7 @@
 合同字段的处理：
 
 1. 合同键名已在固定字段中 → 直接用；
-2. 键名是常见别名（`polished_text`/`revised`/`final_text`、`change_log`/`changelog`/`modifications`、`termbase`/`glossary`、`uncertainty`/`open_questions`）→ 映射到对应产物路径；
+2. 键名是常见别名（`polished_text`/`revised`/`final_text`、`change_log`/`changelog`/`modifications`、`termbase`/`glossary`、`uncertainty`/`open_questions`）→ 依明确的契约类型输出正文、逐句条目或产物路径；
 3. 都不匹配 → 置 `null`，并在 `uncertainty` 里加一条 `{"kind":"缺失","item":"合同字段 X 无对应数据源，置空待补"}`。
 
 **不许**为了填满字段编一个值。

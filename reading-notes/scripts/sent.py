@@ -327,8 +327,8 @@ SKIP_ROLES = {"references", "acknowledgements", "funding", "data_availability",
               "contributions", "supplementary", "appendix"}
 
 
-def digest(doc, sect, units, budget=24000, per_section=14):
-    """生成 brief.md 文本与统计。高分句优先，超预算时从低分句开始裁。"""
+def digest(doc, sect, units, budget=24000, per_section=14, run_hash=""):
+    """先覆盖正文章节，再按优先级补充证据句。"""
     by_sec = {}
     for u in units:
         by_sec.setdefault(u["section"], []).append(u)
@@ -341,6 +341,9 @@ def digest(doc, sect, units, budget=24000, per_section=14):
         "",
         "## OUTLINE",
     ]
+    if run_hash:
+        header.insert(1, f"run: {run_hash}")
+    compact_head = "\n".join(header[:2] if run_hash else header[:1])
     for i in sect["level1"]:
         s = sect["sections"][i]
         header.append(f"{s['id']} | {s['title']} | p.{s['page_start']}-{s['page_end']} | role={s['role']} | {s['confidence']}")
@@ -351,34 +354,67 @@ def digest(doc, sect, units, budget=24000, per_section=14):
     header.append("## UNITS  (格式 ID|p页码|句子；引用时只写 ID)")
     head = "\n".join(header)
 
-    body_lines, used = [], len(head)
+    sections = []
     for i in sect["level1"]:
-        s = sect["sections"][i]
-        if s["role"] in SKIP_ROLES:
+        section = sect["sections"][i]
+        if section["role"] in SKIP_ROLES:
             continue
-        us = by_sec.get(s["id"], [])
-        if not us:
+        candidates = by_sec.get(section["id"], [])
+        if not candidates:
             continue
-        block = [f"\n### {s['id']} {s['title']} | p.{s['page_start']}-{s['page_end']} | role={s['role']}"
-                 f" | hints={','.join(ROLE_HINT.get(s['role'], []))}"]
-        ranked = sorted(us, key=lambda u: (-u["score"], u["n"]))[:per_section]
-        ranked.sort(key=lambda u: u["n"])
-        for u in ranked:
-            tag = f"[{u['sub'][:40]}] " if u.get("sub") else ""
-            line = f"{u['uid']}|p{u['page']}| {tag}{u['text'][:520]}"
-            if used + len(line) > budget:
-                block.append("…(本段其余句未展开，可要求 expand)")
-                break
-            block.append(line)
-            used += len(line) + 1
-        body_lines.extend(block)
+        ranked = sorted(candidates, key=lambda unit: (-unit["score"], unit["n"]))[:per_section]
+        heading = (f"\n### {section['id']} {section['title']} | p.{section['page_start']}-{section['page_end']}"
+                   f" | role={section['role']} | hints={','.join(ROLE_HINT.get(section['role'], []))}")
+        lines = []
+        for unit in ranked:
+            tag = f"[{unit['sub'][:40]}] " if unit.get("sub") else ""
+            text = f"{unit['uid']}|p{unit['page']}| {tag}{unit['text'][:520]}"
+            lines.append((unit["n"], text))
+        sections.append((section["id"], heading, lines, len(candidates)))
 
-    text = head + "\n" + "\n".join(body_lines)
+    # Reserve space for one source unit per section before expanding any section.
+    selected = [[] for _ in sections]
+    minimum_sizes = [min(len(lines[0][1]), 110) + 1 if lines else 0
+                     for _, _, lines, _ in sections]
+    heading_size = sum(len(heading) + 1 for _, heading, _, _ in sections)
+    if len(head) + heading_size + sum(minimum_sizes) > budget:
+        head = compact_head + "\n## UNITS（完整目录见 sections.json）"
+    head = head[:max(0, budget)]
+    used = len(head) + heading_size
+    depth = max((len(section[2]) for section in sections), default=0)
+    for rank in range(depth):
+        for i, (_, _, lines, _) in enumerate(sections):
+            if rank >= len(lines):
+                continue
+            order, line = lines[rank]
+            minimum = minimum_sizes[i] - 1
+            available = budget - used - 1
+            if rank == 0:
+                available -= min(sum(minimum_sizes[i+1:]), max(0, available - minimum))
+            if available < (minimum if rank == 0 else len(line)):
+                continue
+            if len(line) > available:
+                line = line[:available-1] + "…"
+            selected[i].append((order, line))
+            used += len(line) + 1
+
+    body_lines = []
+    coverage = {}
+    used = len(head)
+    for (sid, heading, _, available), lines in zip(sections, selected):
+        block = [heading, *(line for _, line in sorted(lines))]
+        size = sum(len(line) + 1 for line in block)
+        if used + size <= budget:
+            body_lines.extend(block)
+            used += size
+        else:
+            lines = []
+        coverage[sid] = {"selected": len(lines), "available": available}
+    text = "\n".join([head, *body_lines])
     stats = {
-        "units": len(units),
-        "chars": len(text),
-        "budget": budget,
-        "sections_with_units": len({u["section"] for u in units}),
-        "truncated": used >= budget - 200,
+        "units": len(units), "chars": len(text), "budget": budget,
+        "sections_with_units": len({unit["section"] for unit in units}),
+        "truncated": any(item["selected"] < item["available"] for item in coverage.values()),
+        "digest_coverage": coverage,
     }
     return text, stats

@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+from pathlib import Path
 import sys
 import time
 
@@ -57,7 +58,9 @@ def load_case(input_dir):
         p = os.path.join(input_dir, name)
         if os.path.exists(p):
             try:
-                return json.load(open(p, encoding="utf-8")), p
+                with open(p, encoding="utf-8-sig") as f:
+                    case = json.load(f)
+                return (case if isinstance(case, dict) else {}), p
             except Exception:
                 return {}, p
     return {}, None
@@ -73,6 +76,46 @@ def task_text(input_dir):
 def dump(path, obj):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
+
+
+def declared_primary(case, input_dir, candidates):
+    """Use an exact declared path before considering inferred file roles."""
+    root = Path(input_dir).resolve()
+    by_path = {Path(c["path"]).resolve(): c for c in candidates}
+    priorities = {}
+    explicit_fields = {"paper", "paper_path", "primary", "primary_file", "primary_document",
+                       "manuscript", "document", "document_path", "source_file"}
+    path_fields = ("path", "local_path", "file", "filename")
+    def visit(value, priority):
+        if isinstance(value, str) and value.strip() and "\n" not in value:
+            path = (root / value).resolve()
+            if path in by_path:
+                priorities[path] = max(priority, priorities.get(path, 0))
+        elif isinstance(value, list):
+            for item in value:
+                visit(item, priority)
+        elif isinstance(value, dict):
+            role = str(value.get("role") or value.get("type") or "").casefold().replace("-", "_")
+            if role in {"supplement", "supplementary", "appendix", "attachment", "notes"}:
+                priority = 0
+            elif role in {"primary", "main", "paper", "article", "manuscript", "main_paper"}:
+                priority = 3
+            for key in path_fields:
+                if key in value:
+                    visit(value[key], priority)
+            for key, item in value.items():
+                if key in explicit_fields:
+                    visit(item, 3)
+                elif key not in path_fields and isinstance(item, (list, dict)):
+                    visit(item, priority)
+    for field in explicit_fields:
+        visit(case.get(field), 3)
+    for field in (*path_fields, "materials", "files", "sources", "inputs", "input"):
+        visit(case.get(field), 1)
+    if not priorities or max(priorities.values()) == 0:
+        return None
+    best = max(priorities.values())
+    return next(c for path, c in by_path.items() if priorities.get(path) == best)
 
 
 def main():
@@ -95,13 +138,7 @@ def main():
     if args.file:
         primary = {"path": args.file, "name": os.path.basename(args.file), "bytes": 0}
     elif cands:
-        primary = cands[0]
-        # case.json 若显式点名输入文件，优先使用
-        blob = json.dumps(case, ensure_ascii=False) if case else ""
-        for c in cands:
-            if c["name"] and c["name"] in blob:
-                primary = c
-                break
+        primary = declared_primary(case, args.input, cands) or cands[0]
     if not primary:
         dump(os.path.join(args.work, "index.json"),
              {"status": "blocked", "reason": "no_input_file", "input": args.input,
@@ -120,10 +157,10 @@ def main():
     s = sectmod.build(doc)
     warnings.extend(s["warnings"])
     units, paras, _ = sent.build_units(doc, s)
-    brief, dstats = sent.digest(doc, s, units, budget=args.budget, per_section=args.per_section)
     # 笔记与底稿必须同源：把句子内容的指纹写进 index 与 brief，assemble 时比对
     run_hash = hashlib.sha256("".join(u["text"] for u in units).encode("utf-8")).hexdigest()[:12]
-    brief = brief.replace("## DOC", f"## DOC\nrun: {run_hash}", 1)
+    brief, dstats = sent.digest(doc, s, units, budget=args.budget, per_section=args.per_section,
+                                run_hash=run_hash)
     if dstats["truncated"]:
         warnings.append("digest_truncated: 底稿超出预算，部分低分句未展开；可用 --per-section 调整")
 
