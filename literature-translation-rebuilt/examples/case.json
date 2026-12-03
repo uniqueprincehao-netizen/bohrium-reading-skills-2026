@@ -1,0 +1,8 @@
+{
+  "case_id": "demo-temperature",
+  "materials": [{"path": "sample.txt"}],
+  "output_contract": {
+    "required": ["case_id", "translation", "sources"],
+    "properties": {"translation": {"type": "string"}, "sources": {"type": "array"}}
+  }
+}
