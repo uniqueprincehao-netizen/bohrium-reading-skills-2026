@@ -1,0 +1,3 @@
+1. The temperature probe sends a reading to the logger.
+2. The logger forwards the reading to the display.
+3. The display is read only. The label Gauge in the draft should be Display.

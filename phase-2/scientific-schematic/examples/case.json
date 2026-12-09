@@ -1,0 +1,25 @@
+{
+  "case_id": "demo-temperature-readout",
+  "output_contract": {
+    "type": "object",
+    "required": [
+      "editable_source",
+      "previews",
+      "sources",
+      "change_log",
+      "uncertainty",
+      "status"
+    ],
+    "properties": {
+      "editable_source": {
+        "type": "string"
+      },
+      "previews": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

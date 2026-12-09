@@ -1,0 +1,73 @@
+{
+  "title": "Temperature readout",
+  "size": [
+    960,
+    400
+  ],
+  "dpi": 180,
+  "nodes": [
+    {
+      "id": "probe",
+      "label": "Temperature probe",
+      "x": 40,
+      "y": 145,
+      "w": 220,
+      "h": 74
+    },
+    {
+      "id": "logger",
+      "label": "Data logger",
+      "x": 370,
+      "y": 145,
+      "w": 200,
+      "h": 74,
+      "fill": "#e8f5ed"
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "x": 680,
+      "y": 145,
+      "w": 210,
+      "h": 74,
+      "fill": "#fff0d6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "reading",
+      "from": "probe",
+      "to": "logger",
+      "type": "flow",
+      "label": "Reading",
+      "legend": "Data flow"
+    },
+    {
+      "id": "forwarding",
+      "from": "logger",
+      "to": "display",
+      "type": "flow",
+      "label": "Reading",
+      "legend": "Data flow"
+    }
+  ],
+  "sources": [
+    {
+      "file": "note.txt",
+      "locator": "line 1",
+      "elements": [
+        "probe",
+        "logger",
+        "reading"
+      ]
+    },
+    {
+      "file": "note.txt",
+      "locator": "lines 2–3",
+      "elements": [
+        "display",
+        "forwarding"
+      ]
+    }
+  ]
+}
