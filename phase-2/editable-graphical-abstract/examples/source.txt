@@ -1,0 +1,4 @@
+1. This synthetic comparison asks whether an outer sleeve slows heat loss.
+2. Two otherwise matched model containers were observed for 10 min.
+3. The two temperature decreases are recorded in readings.csv.
+4. In this run the sleeved container lost less heat as indicated by its smaller temperature drop. Replication was not specified.

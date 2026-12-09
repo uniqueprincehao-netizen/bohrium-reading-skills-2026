@@ -1,0 +1,106 @@
+{
+  "size": [
+    1024,
+    432
+  ],
+  "dpi": 192,
+  "expected_pdf_points": [
+    768,
+    324
+  ],
+  "expected_pixels": [
+    2048,
+    864
+  ],
+  "title": "A sleeve reduced the measured temperature decrease",
+  "subtitle": "Matched containers · Synthetic observation after 10 minutes",
+  "nodes": [
+    {
+      "id": "question",
+      "label": "Does a sleeve\nretain heat?",
+      "x": 38,
+      "y": 143,
+      "w": 190,
+      "h": 114,
+      "fill": "#e6f3fa"
+    },
+    {
+      "id": "method",
+      "label": "Compare bare and\nsleeved containers",
+      "x": 257,
+      "y": 143,
+      "w": 218,
+      "h": 114,
+      "fill": "#e8f5ed"
+    },
+    {
+      "id": "conclusion",
+      "label": "Smaller temperature\ndrop with sleeve",
+      "x": 805,
+      "y": 143,
+      "w": 185,
+      "h": 114,
+      "size": 15,
+      "fill": "#fff0d6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "test",
+      "from": "question",
+      "to": "method",
+      "type": "flow",
+      "legend": "Study sequence"
+    }
+  ],
+  "measurements": [
+    {
+      "id": "temperature",
+      "label": "",
+      "x": 513,
+      "y": 108,
+      "w": 263,
+      "h": 202,
+      "title": "Temperature decrease",
+      "file": "readings.csv",
+      "category_column": "condition",
+      "value_column": "delta",
+      "unit": "°C",
+      "categories": [
+        "Bare",
+        "Sleeved"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "file": "source.txt",
+      "locator": "line 1",
+      "elements": [
+        "question",
+        "test"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 2",
+      "elements": [
+        "method"
+      ]
+    },
+    {
+      "file": "readings.csv",
+      "locator": "data rows 1–2, delta column",
+      "elements": [
+        "temperature"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 4",
+      "elements": [
+        "conclusion"
+      ]
+    }
+  ]
+}

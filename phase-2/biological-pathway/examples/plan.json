@@ -1,0 +1,138 @@
+{
+  "size": [
+    1024,
+    432
+  ],
+  "dpi": 192,
+  "expected_pdf_points": [
+    768,
+    324
+  ],
+  "expected_pixels": [
+    2048,
+    864
+  ],
+  "title": "Water movement in a terrestrial plant",
+  "subtitle": "Normal plant physiology · synthetic fixture",
+  "regions": [
+    {
+      "id": "plant",
+      "label": "Plant tissues",
+      "x": 240,
+      "y": 110,
+      "w": 552,
+      "h": 234
+    }
+  ],
+  "nodes": [
+    {
+      "id": "soil",
+      "label": "Soil water",
+      "x": 36,
+      "y": 197,
+      "w": 158,
+      "h": 66
+    },
+    {
+      "id": "root",
+      "label": "Root",
+      "x": 270,
+      "y": 197,
+      "w": 132,
+      "h": 66,
+      "region": "plant"
+    },
+    {
+      "id": "xylem",
+      "label": "Xylem",
+      "x": 434,
+      "y": 197,
+      "w": 132,
+      "h": 66,
+      "region": "plant"
+    },
+    {
+      "id": "leaf",
+      "label": "Leaf",
+      "x": 606,
+      "y": 197,
+      "w": 152,
+      "h": 66,
+      "region": "plant",
+      "fill": "#e8f5ed"
+    },
+    {
+      "id": "air",
+      "label": "Water vapor",
+      "x": 830,
+      "y": 197,
+      "w": 158,
+      "h": 66
+    }
+  ],
+  "edges": [
+    {
+      "id": "uptake",
+      "from": "soil",
+      "to": "root",
+      "type": "transport",
+      "legend": "Water movement"
+    },
+    {
+      "id": "root_to_xylem",
+      "from": "root",
+      "to": "xylem",
+      "type": "transport",
+      "legend": "Water movement"
+    },
+    {
+      "id": "xylem_to_leaf",
+      "from": "xylem",
+      "to": "leaf",
+      "type": "transport",
+      "legend": "Water movement"
+    },
+    {
+      "id": "stomata",
+      "from": "leaf",
+      "to": "air",
+      "type": "transport",
+      "legend": "Water movement",
+      "label": "Stomata",
+      "label_xy": [
+        796,
+        207
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "file": "source.txt",
+      "locator": "line 1",
+      "elements": [
+        "soil",
+        "root",
+        "uptake"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 2",
+      "elements": [
+        "plant",
+        "xylem",
+        "leaf",
+        "root_to_xylem",
+        "xylem_to_leaf"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 3",
+      "elements": [
+        "air",
+        "stomata"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "case_id": "synthetic-slide-create",
+  "status": "success",
+  "editable_file": "deck.pptx",
+  "exports": [
+    "deck.pdf",
+    "deck-01.png",
+    "deck-02.png"
+  ],
+  "page_evidence": [
+    {
+      "slide": 2,
+      "title": "Mass loss after 30 min",
+      "sources": [
+        {
+          "file": "study.md",
+          "locator": "§ Result"
+        }
+      ]
+    }
+  ]
+}

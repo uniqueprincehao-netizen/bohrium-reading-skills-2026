@@ -1,0 +1,144 @@
+{
+  "size": [
+    1024,
+    432
+  ],
+  "dpi": 192,
+  "expected_pdf_points": [
+    768,
+    324
+  ],
+  "expected_pixels": [
+    2048,
+    864
+  ],
+  "title": "Test cell and recording circuit",
+  "subtitle": "Flow directions and signal path · synthetic fixture",
+  "nodes": [
+    {
+      "id": "tank",
+      "label": "Source tank",
+      "x": 42,
+      "y": 130,
+      "w": 166,
+      "h": 66
+    },
+    {
+      "id": "pump",
+      "label": "Pump",
+      "x": 287,
+      "y": 130,
+      "w": 152,
+      "h": 66
+    },
+    {
+      "id": "cell",
+      "label": "Test cell",
+      "x": 519,
+      "y": 130,
+      "w": 170,
+      "h": 66,
+      "fill": "#e8f5ed"
+    },
+    {
+      "id": "outlet",
+      "label": "Collector",
+      "x": 785,
+      "y": 130,
+      "w": 192,
+      "h": 66
+    },
+    {
+      "id": "probe",
+      "label": "Pressure probe",
+      "x": 506,
+      "y": 262,
+      "w": 196,
+      "h": 66
+    },
+    {
+      "id": "logger",
+      "label": "Data logger",
+      "x": 785,
+      "y": 262,
+      "w": 192,
+      "h": 66,
+      "fill": "#f3eafa"
+    }
+  ],
+  "edges": [
+    {
+      "id": "inlet",
+      "from": "tank",
+      "to": "pump",
+      "type": "material",
+      "legend": "Water",
+      "label": "Inlet",
+      "stroke": "#1c5b81"
+    },
+    {
+      "id": "feed",
+      "from": "pump",
+      "to": "cell",
+      "type": "material",
+      "legend": "Water",
+      "label": "Feed",
+      "stroke": "#1c5b81"
+    },
+    {
+      "id": "effluent",
+      "from": "cell",
+      "to": "outlet",
+      "type": "material",
+      "legend": "Water",
+      "label": "Outlet",
+      "stroke": "#1c5b81"
+    },
+    {
+      "id": "mount",
+      "from": "cell",
+      "to": "probe",
+      "type": "assembly",
+      "legend": "Assembly"
+    },
+    {
+      "id": "signal",
+      "from": "probe",
+      "to": "logger",
+      "type": "signal",
+      "legend": "Digital signal",
+      "stroke": "#853d7b"
+    }
+  ],
+  "sources": [
+    {
+      "file": "source.txt",
+      "locator": "line 1",
+      "elements": [
+        "tank",
+        "pump",
+        "cell",
+        "inlet",
+        "feed"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 2",
+      "elements": [
+        "outlet",
+        "effluent"
+      ]
+    },
+    {
+      "file": "source.txt",
+      "locator": "line 3",
+      "elements": [
+        "probe",
+        "logger",
+        "mount",
+        "signal"
+      ]
+    }
+  ]
+}

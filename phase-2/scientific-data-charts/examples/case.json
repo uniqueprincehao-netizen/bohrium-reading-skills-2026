@@ -1,0 +1,14 @@
+{
+  "case_id": "synthetic-demo",
+  "output_contract": {
+    "properties": {
+      "case_id": {"type":"string"},
+      "status": {"type":"string"},
+      "editable_source": {"type":"string"},
+      "previews": {"type":"array","items":{"type":"string"}},
+      "source_mapping": {"type":"object"},
+      "change_log": {"type":"array"},
+      "uncertainty": {"type":"array"}
+    }
+  }
+}

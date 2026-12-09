@@ -1,0 +1,11 @@
+{
+  "case_id": "synthetic-editable-graphical-abstract",
+  "output_contract": {
+    "required": [
+      "editable_source",
+      "sources",
+      "previews",
+      "change_log"
+    ]
+  }
+}

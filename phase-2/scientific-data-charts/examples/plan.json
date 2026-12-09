@@ -1,0 +1,25 @@
+{
+  "tables": {"demo": {"file":"measurements.csv"}},
+  "style": {"width_mm":125,"height_mm":84,"dpi":300},
+  "panels": [
+    {
+      "id":"response",
+      "type":"bar",
+      "table":"demo",
+      "x":"Dose",
+      "y":"Mean",
+      "error":"SD",
+      "error_kind":"SD",
+      "error_label":"Error bars: SD (n = 4 per group per dose)",
+      "n":"n",
+      "x_label":"Dose",
+      "y_label":"Mean response (mV)",
+      "series":[
+        {"label":"Control","where":{"Treatment":"Control"}},
+        {"label":"Intervention","where":{"Treatment":"Intervention"}}
+      ]
+    }
+  ],
+  "style_edits":[{"target":"response","field":"legend_loc","value":"upper left","reason":"Place the legend where requested in the synthetic task."}],
+  "sources":[{"file":"task.md","locator":"Single paragraph, reporting and export conventions."}]
+}
